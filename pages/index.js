@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Head from 'next/head'
 import { T, C } from '../lib/tokens'
+import { reloadApp } from '../lib/pwa'
 import { versionLabel } from '../lib/version'
 import { seed } from '../lib/data'
 import { pibase } from '../lib/pibase'
@@ -215,6 +216,7 @@ export default function Home() {
   const [authChecked, setAuthChecked] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [saveStatus, setSaveStatus] = useState('saved')
+  const [reloading, setReloading] = useState(false)
   const [retryTick, setRetryTick] = useState(0)
   const toast = msg => setToastMsg(msg)
 
@@ -455,6 +457,14 @@ export default function Home() {
               ☰
             </button>
             <GlobalSearch data={data} setView={setActiveView} />
+            <button type="button" className="reload-btn" title="Reload to get the latest version" aria-label="Reload app" disabled={reloading}
+              onClick={async () => {
+                if (pibase && saveStatus !== 'saved' && !(await askConfirm('Your latest changes are still saving. Reload anyway?', { confirmLabel: 'Reload anyway' }))) return
+                setReloading(true); reloadApp()
+              }}
+              style={{ flexShrink: 0, width: 34, height: 34, borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.muted, fontSize: 17, lineHeight: 1, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+              <span aria-hidden="true" style={{ display: 'inline-block', animation: reloading ? 'reload-spin .8s linear infinite' : 'none' }}>↻</span>
+            </button>
             {pibase && <span role="status" style={{ fontSize: 12, color: saveStatus === 'retrying' ? C.red : C.muted, whiteSpace: 'nowrap' }}>
               {saveStatus === 'saved' ? 'Saved' : saveStatus === 'retrying' ? 'Save failed · retrying' : 'Saving…'}
             </span>}

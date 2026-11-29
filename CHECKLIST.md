@@ -5,6 +5,20 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-29 — Reload button, payments, dashboard (v2.4.0)
+
+- [x] **Reload button** (↻) in the top bar, next to the Saved status. Checks for a
+      new version and reloads, so the installed app doesn't need to be closed and
+      reopened. If changes are still saving it asks first.
+- [x] Payment plan rows can be set by dollars or by percent; the active plan
+      button is highlighted; invoice buttons fit on phones.
+- [x] **Record payment** in the invoice window; client **receipt email** for cash /
+      card-in-person / transfer payments, and an **Email receipt** button.
+- [x] Dashboard "Upcoming sessions" also lists booked projects with an upcoming date
+      that have no session created yet.
+
+---
+
 ## 2026-11-27 — Payment receipts for clients
 
 - [x] When a client pays online, they get the app's own receipt email

@@ -898,3 +898,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 @media (max-width: 640px) {
   .login-shell { align-items: flex-start !important; padding-top: max(32px, env(safe-area-inset-top)) !important; padding-bottom: 40vh !important; }
 }
+
+@keyframes reload-spin { to { transform: rotate(360deg); } }
+.reload-btn:disabled { opacity: .6; cursor: default; }
