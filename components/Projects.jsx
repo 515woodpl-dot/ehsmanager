@@ -5,6 +5,8 @@ import { Modal, Badge, Avatar, Seg, ConfirmModal } from './UI'
 import { removeClient } from '../lib/data'
 import { InvoiceModal } from './InvoiceModals'
 import { ShareLinksModal } from './ServiceLinks'
+import { Checklist } from './Checklist'
+import { checklistProgress } from '../lib/checklist'
 import { invoiceLabel } from '../lib/invoices'
 import { docTone, quoteLabel } from '../lib/documents'
 
@@ -134,7 +136,10 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
   const open = (kind, item) => setOpenDoc({ kind, item })
   const closeDoc = () => setOpenDoc(null)
   const modalProps = { client, data, setData, toast, onSaved: showActivity }
-  const leftTab = tab === 'activity' ? 'activity' : 'getstarted'
+  const leftTab = tab === 'activity' || tab === 'checklist' ? tab : 'getstarted'
+  const liveClient = data.clients.find(c => c.id === client.id) || client
+  const checkProgress = Array.isArray(liveClient.checklist) ? checklistProgress(liveClient.checklist) : null
+  const checklistLabel = `Checklist${checkProgress ? ` · ${checkProgress.done}/${checkProgress.total}` : ''}`
 
   const sectionLabel = text => <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.faint, marginBottom: 10 }}>{text}</div>
 
@@ -155,7 +160,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
 
         {/* Phone tabs — one screen, three views */}
         <div className="card-mobile-tabs" role="tablist">
-          {[{ id: 'details', label: 'Details' }, { id: 'getstarted', label: 'Create' }, { id: 'activity', label: `Activity${openCount ? ` · ${openCount}` : ''}` }].map(t => (
+          {[{ id: 'details', label: 'Details' }, { id: 'getstarted', label: 'Create' }, { id: 'activity', label: `Activity${openCount ? ` · ${openCount}` : ''}` }, { id: 'checklist', label: 'Checklist' }].map(t => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
           ))}
         </div>
@@ -167,7 +172,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
           <div style={{ borderRight: `1px solid ${C.border}`, padding: '22px 20px', overflowY: 'auto' }} className={`card-modal-left${tab === 'details' ? ' card-pane-hidden-mobile' : ''}`}>
             {/* Desktop tabs */}
             <div className="card-left-tabs" style={{ display: 'flex', gap: 2, background: C.surface2, borderRadius: 8, padding: 3, marginBottom: 20 }}>
-              {[{ id: 'getstarted', label: 'Get Started' }, { id: 'activity', label: `Activity${openCount ? ` · ${openCount}` : ''}` }].map(t => (
+              {[{ id: 'getstarted', label: 'Get Started' }, { id: 'activity', label: `Activity${openCount ? ` · ${openCount}` : ''}` }, { id: 'checklist', label: checklistLabel }].map(t => (
                 <button key={t.id} onClick={() => setTab(t.id)}
                   style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: 'none', background: leftTab === t.id ? C.surface : 'transparent', color: C.text, fontWeight: leftTab === t.id ? 500 : 400, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>
                   {t.label}
@@ -193,6 +198,8 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
                 <ActionItem icon="✉" title="New message" subtitle="Email your client" onClick={() => setActiveModal('message')} />
               </>
             )}
+
+            {leftTab === 'checklist' && <Checklist client={liveClient} setData={setData} toast={toast} />}
 
             {leftTab === 'activity' && (
               <div>

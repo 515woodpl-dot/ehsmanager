@@ -7,6 +7,33 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-29 — Project checklist, % on payment plans, cash receipts (v2.3.0)
+
+- [x] **Checklist tab** on every client card (phone: Details · Create · Activity ·
+      Checklist). "Start checklist" adds 24 website steps in 5 sections: Kickoff,
+      Domain & hosting (Domain, DNS access, Hosting, SSL), Email (Business email,
+      Email API, Email DNS records, Contact form tested), Design & content
+      (Template, logo, copy & photos, sitemap), Launch (staging review, analytics,
+      Google Business Profile, SEO, speed check, backups, final invoice, go live,
+      handoff). Each item can be ticked, marked "Not needed", given a note,
+      removed, and you can add your own. Progress shows as "7 of 24" on the tab.
+- [x] Database: `clients.checklist` (jsonb) — `pibase-migration-008-checklist.sql`,
+      already applied to `p_bcb1de3b`.
+- [x] Payment plan rows can be set by **dollars or by percent** (30% of $2,000 =
+      $600); the last payment is still the remainder. Active plan button
+      (Pay in full / Deposit + balance / 3 payments) is highlighted.
+- [x] Invoice window buttons fit on phones (main button on its own row).
+- [x] **Record payment** in the invoice window, and a client **receipt email** for
+      cash / card-in-person / transfer payments (checkbox, on by default), plus an
+      **Email receipt** button for payments already recorded.
+- [x] Dashboard "Upcoming meetings" also lists booked projects with an upcoming
+      date that have no meeting created yet.
+- [x] Version label raised with every change (now 2.3.0).
+- [ ] Checklist is for web projects only; no "template" of checklists per
+      service type yet, and no reminder when launch steps are still open.
+
+---
+
 ## 2026-11-27 — Payment receipts for clients
 
 - [x] When a client pays online, they get the app's own receipt email

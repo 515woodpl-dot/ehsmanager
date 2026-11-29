@@ -628,7 +628,7 @@ textarea:focus-visible,
 @media (max-width: 768px) {
   .card-modal-overlay { padding: 0 !important; }
   .card-modal-header { padding: 14px 16px !important; gap: 10px !important; }
-  .card-mobile-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 12px; border-bottom: 1px solid #EAEAEA; background: #fff; flex-shrink: 0; }
+  .card-mobile-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 8px 12px; border-bottom: 1px solid #EAEAEA; background: #fff; flex-shrink: 0; }
   .card-mobile-tabs button { border: 0; border-radius: 8px; background: transparent; color: #7F7E7C; font: inherit; font-size: 13.5px; font-weight: 500; padding: 9px 0; cursor: pointer; }
   .card-mobile-tabs button.active { background: #F1F1EF; color: #111110; font-weight: 600; }
   .card-modal-body { display: block !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }

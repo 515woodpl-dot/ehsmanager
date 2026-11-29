@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { T, C } from '../lib/tokens'
+import { checklistProgress, checklistUid, groupChecklist, isComplete, newChecklist } from '../lib/checklist'
+
+// Website build checklist for one client. Starts empty; "Start checklist"
+// adds the default items, which can then be ticked, skipped, noted or removed.
+export function Checklist({ client, setData, toast }) {
+  const list = Array.isArray(client.checklist) ? client.checklist : null
+  const [noteOpen, setNoteOpen] = useState(null)
+  const [newLabel, setNewLabel] = useState('')
+  const [newGroup, setNewGroup] = useState('')
+
+  const save = next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))
+  const patch = (id, changes) => save(list.map(item => item.id === id ? { ...item, ...changes } : item))
+  const toggle = item => patch(item.id, { done: !item.done, skip: false, doneAt: !item.done ? new Date().toISOString() : null })
+  const skip = item => patch(item.id, { skip: !item.skip, done: false, doneAt: null })
+  const remove = item => save(list.filter(x => x.id !== item.id))
+
+  if (!list) {
+    return (
+      <div style={{ textAlign: 'center', padding: '26px 8px' }}>
+        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Website checklist</div>
+        <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, margin: '0 0 16px' }}>Track the domain, hosting, email, template and launch steps for this project.</p>
+        <button style={T.btnPrimary} onClick={() => { save(newChecklist()); toast('Checklist started') }}>Start checklist</button>
+      </div>
+    )
+  }
+
+  const progress = checklistProgress(list)
+  const groups = groupChecklist(list)
+  const groupNames = groups.map(g => g.name)
+  const addItem = () => {
+    const label = newLabel.trim()
+    if (!label) return
+    save([...list, { id: checklistUid(), group: newGroup || groupNames[groupNames.length - 1] || 'Other', label: label.slice(0, 120), hint: '', done: false, skip: false, note: '', doneAt: null }])
+    setNewLabel('')
+  }
+
+  return (
+    <div className="checklist">
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+          <strong style={{ fontSize: 14 }}>{progress.done} of {progress.total} done</strong>
+          <span style={{ fontSize: 12, color: C.muted }}>{progress.pct}%</span>
+        </div>
+        <div style={{ height: 6, background: C.surface3, borderRadius: 99, overflow: 'hidden' }} role="progressbar" aria-valuenow={progress.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Checklist progress">
+          <div style={{ width: `${progress.pct}%`, height: '100%', background: progress.pct === 100 ? C.green : C.text, transition: 'width .25s' }} />
+        </div>
+      </div>
+
+      {groups.map(group => {
+        const groupDone = group.items.filter(isComplete).length
+        return (
+          <div key={group.name} style={{ marginBottom: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.faint, marginBottom: 6 }}>
+              <span>{group.name}</span><span>{groupDone}/{group.items.length}</span>
+            </div>
+            {group.items.map(item => (
+              <div key={item.id} className="checklist-row" style={{ display: 'flex', gap: 10, padding: '9px 0', borderBottom: `1px solid ${C.border}`, alignItems: 'flex-start' }}>
+                <button type="button" role="checkbox" aria-checked={!!item.done} aria-label={`${item.label}: ${item.done ? 'done' : item.skip ? 'not needed' : 'not done'}`} onClick={() => toggle(item)}
+                  style={{ width: 22, height: 22, flexShrink: 0, marginTop: 1, borderRadius: 6, border: `1.5px solid ${item.done ? C.green : C.border2}`, background: item.done ? C.green : '#fff', color: '#fff', fontSize: 14, lineHeight: '18px', padding: 0, cursor: 'pointer' }}>{item.done ? '✓' : ''}</button>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 500, color: isComplete(item) ? C.muted : C.text, textDecoration: isComplete(item) ? 'line-through' : 'none' }}>
+                    {item.label}{item.skip && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: C.faint, textDecoration: 'none', display: 'inline-block' }}>Not needed</span>}
+                  </div>
+                  {item.hint && !isComplete(item) && <div style={{ fontSize: 12, color: C.muted, marginTop: 1 }}>{item.hint}</div>}
+                  {item.note && noteOpen !== item.id && <div style={{ fontSize: 12.5, color: C.text, background: C.surface2, borderRadius: 6, padding: '5px 8px', marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{item.note}</div>}
+                  {noteOpen === item.id && (
+                    <input autoFocus style={{ ...T.formInput, marginTop: 6, fontSize: 16 }} placeholder="Note (registrar, login location, date…)" maxLength={300} defaultValue={item.note}
+                      onBlur={e => { patch(item.id, { note: e.target.value.trim() }); setNoteOpen(null) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+                  )}
+                  <div style={{ display: 'flex', gap: 14, marginTop: 4 }}>
+                    <button type="button" style={linkBtn} onClick={() => setNoteOpen(noteOpen === item.id ? null : item.id)}>{item.note ? 'Edit note' : 'Add note'}</button>
+                    <button type="button" style={linkBtn} onClick={() => skip(item)}>{item.skip ? 'Needed' : 'Not needed'}</button>
+                    <button type="button" style={{ ...linkBtn, marginLeft: 'auto' }} onClick={() => remove(item)} aria-label={`Remove ${item.label}`}>Remove</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      })}
+
+      <div style={{ marginTop: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.faint, marginBottom: 6 }}>Add your own item</div>
+        <input style={{ ...T.formInput, fontSize: 16 }} placeholder="For example: Stripe set up" maxLength={120} value={newLabel} onChange={e => setNewLabel(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addItem() }} />
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <select aria-label="Section" style={{ ...T.formInput, flex: 1, fontSize: 16 }} value={newGroup || groupNames[groupNames.length - 1] || ''} onChange={e => setNewGroup(e.target.value)}>
+            {groupNames.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <button type="button" style={T.btn} onClick={addItem} disabled={!newLabel.trim()}>Add</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const linkBtn = { background: 'none', border: 'none', padding: 0, fontSize: 12, color: C.muted, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }
