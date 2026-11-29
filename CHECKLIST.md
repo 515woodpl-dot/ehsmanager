@@ -7,7 +7,7 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
-## 2026-11-29 — Project checklist, My apps, % on payment plans, cash receipts (v2.5.0)
+## 2026-11-29 — Project checklist, My apps, reload button, version label (v2.6.0)
 
 - [x] **Checklist tab** on every client card (phone: Details · Create · Activity ·
       Checklist). "Start checklist" adds 24 website steps in 5 sections: Kickoff,
@@ -17,6 +17,11 @@ every round of changes, and keep the "Open / follow-ups" list current.
       Google Business Profile, SEO, speed check, backups, final invoice, go live,
       handoff). Each item can be ticked, marked "Not needed", given a note,
       removed, and you can add your own. Progress shows as "7 of 24" on the tab.
+- [x] **Reload button** (↻) in the top bar, next to the Saved status: checks for a new
+      version and reloads, so the installed app doesn't need to be closed and
+      reopened. Asks first if changes are still saving.
+- [x] **Version label** in the sidebar footer (e.g. `v2.6.0 · abc1234 · Nov 29, 2026`)
+      and `/api/version`, same as Ellie's app. Until now this app showed no version.
 - [x] Website checklist has a new section **Payments & integrations**: **Stripe**
       (account, live keys, webhook, one real test payment), **Omnia (SaaS)** and
       **PiBase (BaaS)** (when a project uses them). Now 27 steps.

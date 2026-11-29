@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Head from 'next/head'
 import { T, C } from '../lib/tokens'
+import { reloadApp } from '../lib/pwa'
+import { versionLabel } from '../lib/version'
 import { seed } from '../lib/data'
 import { pibase } from '../lib/pibase'
 import { loadUserData, syncCollections } from '../lib/db'
 import { assignInvoiceNumbers, hasInvoiceNumber, invoiceLabel } from '../lib/invoices'
-import { Toast } from '../components/UI'
+import { Toast, askConfirm } from '../components/UI'
 import Projects, { CardModalExport as CardModal } from '../components/Projects'
 import Clients from '../components/Clients'
 import ContactFormSettings from '../components/ContactForm'
@@ -162,6 +164,7 @@ function Sidebar({ active, setActive, unread, open, onClose, user, onSignOut }) 
               <button onClick={onSignOut} style={{ background: 'none', border: 'none', padding: 0, fontSize: 11, color: C.faint, cursor: 'pointer', fontFamily: 'inherit' }}>Sign out</button>
             </div>
           </div>
+          <div title="App version · build · date" style={{ fontSize: 11, color: C.faint, padding: '2px 6px 0', letterSpacing: '0.02em' }}>{versionLabel()}</div>
         </div>
       </div>
 
@@ -217,6 +220,7 @@ export default function Home() {
   const [authChecked, setAuthChecked] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [saveStatus, setSaveStatus] = useState('saved')
+  const [reloading, setReloading] = useState(false)
   const [retryTick, setRetryTick] = useState(0)
   const toast = msg => setToastMsg(msg)
 
@@ -454,6 +458,14 @@ export default function Home() {
               ☰
             </button>
             <GlobalSearch data={data} setView={setActiveView} />
+            <button type="button" className="reload-btn" title="Reload to get the latest version" aria-label="Reload app" disabled={reloading}
+              onClick={async () => {
+                if (pibase && saveStatus !== 'saved' && !(await askConfirm('Your latest changes are still saving. Reload anyway?', { confirmLabel: 'Reload anyway' }))) return
+                setReloading(true); reloadApp()
+              }}
+              style={{ flexShrink: 0, width: 34, height: 34, borderRadius: 8, border: `1px solid ${C.border}`, background: C.surface, color: C.muted, fontSize: 17, lineHeight: 1, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+              <span aria-hidden="true" style={{ display: 'inline-block', animation: reloading ? 'reload-spin .8s linear infinite' : 'none' }}>↻</span>
+            </button>
             {pibase && <span role="status" style={{ fontSize: 12, color: saveStatus === 'retrying' ? '#991F1F' : C.muted, whiteSpace: 'nowrap' }}>
               {saveStatus === 'saved' ? 'Saved' : saveStatus === 'retrying' ? 'Save failed · retrying' : 'Saving…'}
             </span>}
