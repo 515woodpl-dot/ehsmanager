@@ -197,7 +197,8 @@ export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, al
   const update = (id, patch) => onChange(base.map(row => row.id === id ? { ...row, ...patch } : row))
   const remove = id => onChange(base.length <= 2 ? [] : base.filter(row => row.id !== id))
   const add = () => onChange([...base.slice(0, -1), { id: uid(), label: `Payment ${base.length}`, amount: '', due: '' }, base[base.length - 1]])
-  const presetKey = !active ? 'full' : null
+  // Highlight the plan that matches: 1 payment = pay in full, 2 = deposit + balance, 3 = three payments.
+  const presetKey = !active ? 'full' : rows.length === 2 ? 'deposit' : rows.length === 3 ? 'three' : null
 
   return (
     <div className="payment-plan">
