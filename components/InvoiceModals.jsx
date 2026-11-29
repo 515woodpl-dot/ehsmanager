@@ -190,6 +190,7 @@ function presetSchedule(key, total, due) {
 // Splits the invoice into installments. The last one always takes what's
 // left so the plan adds up to the total.
 export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, allowPayInFull = true, onAllowPayInFull }) {
+  const [pctEdit, setPctEdit] = useState({}) // % text being typed, per payment
   const rows = normaliseSchedule(schedule, total)
   const active = rows.length > 1
   const progress = paymentSchedule({ amount: total, paid, due, lineData: { schedule: rows } })
@@ -199,6 +200,13 @@ export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, al
   const remove = id => onChange(base.length <= 2 ? [] : base.filter(row => row.id !== id))
   const add = () => onChange([...base.slice(0, -1), { id: uid(), label: `Payment ${base.length}`, amount: '', due: '' }, base[base.length - 1]])
   // Highlight the plan that matches: 1 payment = pay in full, 2 = deposit + balance, 3 = three payments.
+  const pctOf = amount => total > 0 ? String(round2((Number(amount) || 0) / total * 100)) : ''
+  const clearPct = id => setPctEdit(current => { const next = { ...current }; delete next[id]; return next })
+  const setPct = (id, text) => {
+    setPctEdit(current => ({ ...current, [id]: text }))
+    const pct = Math.min(100, Math.max(0, parseFloat(text) || 0))
+    update(id, { amount: text === '' ? '' : String(round2(total * pct / 100)) })
+  }
   const presetKey = !active ? 'full' : rows.length === 2 ? 'deposit' : rows.length === 3 ? 'three' : null
 
   return (
@@ -227,8 +235,15 @@ export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, al
                   <span>$</span>
                   <input aria-label="Amount" style={{ ...T.formInput, paddingLeft: 22 }} type="number" min="0" step="0.01" inputMode="decimal" readOnly={last}
                     value={last ? row.amount : (base[index]?.amount ?? row.amount)}
-                    onChange={e => update(row.id, { amount: e.target.value })}
+                    onChange={e => { clearPct(row.id); update(row.id, { amount: e.target.value }) }}
                     title={last ? 'The last payment is whatever is left' : undefined} />
+                </div>
+                <div className="payment-plan-amount payment-plan-pct">
+                  <input aria-label="Percent of the invoice total" style={{ ...T.formInput, paddingRight: 24 }} type="number" min="0" max="100" step="0.01" inputMode="decimal" readOnly={last}
+                    value={last ? pctOf(row.amount) : (pctEdit[row.id] ?? pctOf(base[index]?.amount ?? row.amount))}
+                    onChange={e => setPct(row.id, e.target.value)} onBlur={() => clearPct(row.id)}
+                    title={last ? 'The last payment is whatever is left' : undefined} />
+                  <span>%</span>
                 </div>
                 <input aria-label="Due date" style={T.formInput} type="date" value={row.due} onChange={e => update(row.id, { due: e.target.value })} />
                 <div className="payment-plan-status">
