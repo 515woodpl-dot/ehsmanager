@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { T, C } from '../lib/tokens'
-import { checklistProgress, checklistUid, groupChecklist, isComplete, newChecklist } from '../lib/checklist'
+import { checklistProgress, checklistUid, groupChecklist, isComplete } from '../lib/checklist'
 
 // Website build checklist for one client. Starts empty; "Start checklist"
 // adds the default items, which can then be ticked, skipped, noted or removed.
-export function Checklist({ client, setData, toast }) {
-  const list = Array.isArray(client.checklist) ? client.checklist : null
+export function Checklist({ items, onChange, onStart, startTitle = 'Website checklist', startText = 'Track the domain, hosting, email, template and launch steps for this project.' }) {
+  const list = Array.isArray(items) ? items : null
   const [noteOpen, setNoteOpen] = useState(null)
   const [newLabel, setNewLabel] = useState('')
   const [newGroup, setNewGroup] = useState('')
 
-  const save = next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))
+  const save = onChange
   const patch = (id, changes) => save(list.map(item => item.id === id ? { ...item, ...changes } : item))
   const toggle = item => patch(item.id, { done: !item.done, skip: false, doneAt: !item.done ? new Date().toISOString() : null })
   const skip = item => patch(item.id, { skip: !item.skip, done: false, doneAt: null })
@@ -19,9 +19,9 @@ export function Checklist({ client, setData, toast }) {
   if (!list) {
     return (
       <div style={{ textAlign: 'center', padding: '26px 8px' }}>
-        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Website checklist</div>
-        <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, margin: '0 0 16px' }}>Track the domain, hosting, email, template and launch steps for this project.</p>
-        <button style={T.btnPrimary} onClick={() => { save(newChecklist()); toast('Checklist started') }}>Start checklist</button>
+        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>{startTitle}</div>
+        <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, margin: '0 0 16px' }}>{startText}</p>
+        <button style={T.btnPrimary} onClick={onStart}>Start checklist</button>
       </div>
     )
   }

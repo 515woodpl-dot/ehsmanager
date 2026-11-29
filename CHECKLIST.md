@@ -7,7 +7,7 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
-## 2026-11-29 — Project checklist, % on payment plans, cash receipts (v2.3.0)
+## 2026-11-29 — Project checklist, My apps, % on payment plans, cash receipts (v2.4.0)
 
 - [x] **Checklist tab** on every client card (phone: Details · Create · Activity ·
       Checklist). "Start checklist" adds 24 website steps in 5 sections: Kickoff,
@@ -17,6 +17,17 @@ every round of changes, and keep the "Open / follow-ups" list current.
       Google Business Profile, SEO, speed check, backups, final invoice, go live,
       handoff). Each item can be ticked, marked "Not needed", given a note,
       removed, and you can add your own. Progress shows as "7 of 24" on the tab.
+- [x] **My apps** page (sidebar, above Inbox): personal launch checklists for your
+      own products, not tied to a client. **Omnia (SaaS, 32 steps)** and **PiBase
+      (BaaS, 38 steps)** are one tap to start; "Add another app" makes more
+      (SaaS / BaaS / Other). Same tick / Not needed / note / add / remove controls,
+      a progress bar per app, and Delete. SaaS covers legal, domain & hosting,
+      email (business email, Email API, SPF/DKIM/DMARC), billing, product
+      (template, auth, roles, admin), operations and launch. BaaS adds platform
+      steps (project creation, auth, storage, realtime, API keys, RLS defaults,
+      backups, upgrades, admin console, SDK, docs).
+- [x] Database: `studio_settings.checklists` (jsonb) —
+      `pibase-migration-009-app-checklists.sql`, already applied to `p_bcb1de3b`.
 - [x] Database: `clients.checklist` (jsonb) — `pibase-migration-008-checklist.sql`,
       already applied to `p_bcb1de3b`.
 - [x] Payment plan rows can be set by **dollars or by percent** (30% of $2,000 =

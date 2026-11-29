@@ -6,7 +6,7 @@ import { removeClient } from '../lib/data'
 import { InvoiceModal } from './InvoiceModals'
 import { ShareLinksModal } from './ServiceLinks'
 import { Checklist } from './Checklist'
-import { checklistProgress } from '../lib/checklist'
+import { checklistProgress, newChecklist } from '../lib/checklist'
 import { invoiceLabel } from '../lib/invoices'
 import { docTone, quoteLabel } from '../lib/documents'
 
@@ -199,7 +199,9 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
               </>
             )}
 
-            {leftTab === 'checklist' && <Checklist client={liveClient} setData={setData} toast={toast} />}
+            {leftTab === 'checklist' && <Checklist items={liveClient.checklist}
+              onChange={next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))}
+              onStart={() => { setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: newChecklist() } : c) })); toast('Checklist started') }} />}
 
             {leftTab === 'activity' && (
               <div>

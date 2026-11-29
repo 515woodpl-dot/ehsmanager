@@ -11,13 +11,14 @@ import Clients from '../components/Clients'
 import ContactFormSettings from '../components/ContactForm'
 import Proposals from '../components/Proposals'
 import Finances from '../components/Finances'
+import MyApps from '../components/MyApps'
 import Settings from '../components/Settings'
 import { Dashboard, Analytics, Calendar, Invoices, Contracts, Inbox } from '../components/Pages'
 import { SessionTypes, Sessions, Discounts } from '../components/BookingAdmin'
 
 const todayLabel = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 const VIEW_STORAGE_KEY = 'ehs-studio-active-view'
-const VALID_VIEWS = new Set(['dashboard', 'analytics', 'finances', 'projects', 'clients', 'sessiontypes', 'sessions', 'calendar', 'discounts', 'invoices', 'contracts', 'proposals', 'inbox', 'contactform', 'settings'])
+const VALID_VIEWS = new Set(['dashboard', 'analytics', 'finances', 'projects', 'clients', 'sessiontypes', 'sessions', 'calendar', 'discounts', 'invoices', 'contracts', 'proposals', 'myapps', 'inbox', 'contactform', 'settings'])
 
 function getInitialView() {
   if (typeof window === 'undefined') return 'dashboard'
@@ -95,6 +96,7 @@ function Sidebar({ active, setActive, unread, open, onClose, user, onSignOut }) 
     { id: 'discounts', label: 'Discounts' },
     { id: 'invoices', label: 'Invoices' },
     { id: 'contracts', label: 'Contracts' },
+    { id: 'myapps', label: 'My apps' },
     { id: 'inbox', label: 'Inbox', badge: unread },
     { id: 'contactform', label: 'Contact Form' },
     { id: 'settings', label: 'Settings' },
@@ -427,6 +429,7 @@ export default function Home() {
     inbox: <Inbox {...props} openClientCard={c => setCalendarCardModal(c)} />,
     contactform: <ContactFormSettings {...props} />,
     proposals: <Proposals {...props} />,
+    myapps: <MyApps {...props} />,
     settings: <Settings {...props} />,
   }
 
