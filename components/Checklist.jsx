@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { T, C } from '../lib/tokens'
-import { checklistProgress, checklistUid, groupChecklist, isComplete } from '../lib/checklist'
+import { checklistProgress, checklistUid, groupChecklist, isComplete, missingFromTemplate } from '../lib/checklist'
 
 // Website build checklist for one client. Starts empty; "Start checklist"
 // adds the default items, which can then be ticked, skipped, noted or removed.
-export function Checklist({ items, onChange, onStart, startTitle = 'Website checklist', startText = 'Track the domain, hosting, email, template and launch steps for this project.' }) {
+export function Checklist({ items, onChange, onStart, template, startTitle = 'Website checklist', startText = 'Track the domain, hosting, email, template and launch steps for this project.' }) {
   const list = Array.isArray(items) ? items : null
   const [noteOpen, setNoteOpen] = useState(null)
   const [newLabel, setNewLabel] = useState('')
@@ -29,6 +29,8 @@ export function Checklist({ items, onChange, onStart, startTitle = 'Website chec
   const progress = checklistProgress(list)
   const groups = groupChecklist(list)
   const groupNames = groups.map(g => g.name)
+  const missing = template ? missingFromTemplate(list, template) : []
+  const addMissing = () => save([...list, ...missing.map(t => ({ id: checklistUid(), group: t.group, label: t.label, hint: t.hint || '', done: false, skip: false, note: '', doneAt: null }))])
   const addItem = () => {
     const label = newLabel.trim()
     if (!label) return
@@ -80,6 +82,13 @@ export function Checklist({ items, onChange, onStart, startTitle = 'Website chec
           </div>
         )
       })}
+
+      {missing.length > 0 && (
+        <div style={{ background: C.surface2, borderRadius: 10, padding: '12px 14px', marginBottom: 16, fontSize: 13 }}>
+          <div style={{ marginBottom: 8 }}>{missing.length} new step{missing.length === 1 ? '' : 's'} in the template: {missing.slice(0, 3).map(m => m.label).join(', ')}{missing.length > 3 ? '…' : ''}</div>
+          <button type="button" style={T.btn} onClick={addMissing}>Add {missing.length === 1 ? 'it' : 'them'} to this checklist</button>
+        </div>
+      )}
 
       <div style={{ marginTop: 6 }}>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.faint, marginBottom: 6 }}>Add your own item</div>

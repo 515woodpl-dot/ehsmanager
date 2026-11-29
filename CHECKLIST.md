@@ -7,7 +7,7 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
-## 2026-11-29 — Project checklist, My apps, % on payment plans, cash receipts (v2.4.0)
+## 2026-11-29 — Project checklist, My apps, % on payment plans, cash receipts (v2.5.0)
 
 - [x] **Checklist tab** on every client card (phone: Details · Create · Activity ·
       Checklist). "Start checklist" adds 24 website steps in 5 sections: Kickoff,
@@ -17,6 +17,12 @@ every round of changes, and keep the "Open / follow-ups" list current.
       Google Business Profile, SEO, speed check, backups, final invoice, go live,
       handoff). Each item can be ticked, marked "Not needed", given a note,
       removed, and you can add your own. Progress shows as "7 of 24" on the tab.
+- [x] Website checklist has a new section **Payments & integrations**: **Stripe**
+      (account, live keys, webhook, one real test payment), **Omnia (SaaS)** and
+      **PiBase (BaaS)** (when a project uses them). Now 27 steps.
+- [x] Checklists already started don't get new template steps by themselves, so a
+      box appears: "3 new steps in the template — Add them to this checklist".
+      Works for client checklists and for My apps.
 - [x] **My apps** page (sidebar, above Inbox): personal launch checklists for your
       own products, not tied to a client. **Omnia (SaaS, 32 steps)** and **PiBase
       (BaaS, 38 steps)** are one tap to start; "Add another app" makes more
