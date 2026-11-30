@@ -4,7 +4,7 @@ import { T, C } from '../lib/tokens'
 import { authedJson } from '../lib/authedFetch'
 import { askConfirm } from './UI'
 import { deviceName } from '../lib/pwa'
-import { clearUnlock, setUnlock, unlockExpiresAt } from '../lib/unlock'
+import { clearUnlock, unlockExpiresAt } from '../lib/unlock'
 
 const day = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'never'
 
@@ -29,8 +29,8 @@ export function PasskeySection({ Section, toast }) {
       setPassword('')
       const response = await startRegistration({ optionsJSON: options })
       const result = await authedJson('/api/passkey', { action: 'register-verify', response, token, name })
-      if (result.unlock) setUnlock(result.unlock)
-      toast('Passkey added. The lock is on.')
+      if (result.added) clearUnlock()
+      toast('Passkey added. The lock is on: revealing a password now asks for it.')
       await load()
     } catch (e) { toast(e.name === 'NotAllowedError' ? 'Cancelled. Nothing was added.' : e.name === 'InvalidStateError' ? 'This device already has a passkey here.' : (e.message || 'Could not add the passkey')) }
     setBusy(false)

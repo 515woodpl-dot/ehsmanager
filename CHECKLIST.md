@@ -7,6 +7,14 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Passkey lock starts locked (v2.9.2)
+
+- [x] Adding a passkey no longer unlocks for 15 minutes. The lock is on straight away, so the
+      next reveal or file open asks for the passkey (it was confusing to still see passwords
+      right after turning the lock on).
+
+---
+
 ## 2026-11-30 — Passkey lock audit fixes (v2.9.1)
 
 - [x] **Unlocks work once.** Each passkey challenge is recorded when used

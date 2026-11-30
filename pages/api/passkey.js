@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       const name = String(req.body?.name || 'Passkey').trim().slice(0, 60) || 'Passkey'
       const { error } = await auth.db.from('passkeys').insert({ user_id: userId, ...saved, name })
       if (error) return tell(error.code === '23505' ? 409 : 500)({ error: error.code === '23505' ? 'That passkey is already added.' : 'Could not save the passkey' })
-      return res.status(201).json({ added: true, unlock: issueUnlock(userId) }) // adding one proves it is you
+      return res.status(201).json({ added: true }) // starts locked, so the next reveal asks for the passkey
     }
     if (action === 'unlock-options') {
       const list = await rows()
