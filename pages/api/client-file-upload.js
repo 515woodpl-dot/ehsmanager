@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto'
 import { mkdir, unlink, writeFile } from 'fs/promises'
 import path from 'path'
 import { requireUser } from '../../lib/api-auth'
-import { CHUNK, KINDS, MAX_CHUNKS, UUID, assemble, cleanName, cleanupStale, detectType, filePath, removeUpload, saveChunk } from '../../lib/clientFiles'
+import { CATEGORIES, CHUNK, KINDS, MAX_CHUNKS, UUID, assemble, cleanName, cleanupStale, detectType, filePath, removeUpload, saveChunk } from '../../lib/clientFiles'
 
 // Studio only: receives a PDF or photo in small pieces (the web server limits a
 // request to 1 MB), checks it really is a PDF/photo, then saves it for a client.
@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const auth = await requireUser(req, res)
   if (!auth) return
-  const { upload, i, n, clientId, name, kind, note } = req.query
+  const { upload, i, n, clientId, name, kind, category, note } = req.query
   const index = Number(i), total = Number(n)
   if (!UUID.test(String(upload || '')) || !UUID.test(String(clientId || '')) || !Number.isInteger(index) || !Number.isInteger(total) || total < 1 || total > MAX_CHUNKS || index < 0 || index >= total) {
     return res.status(400).json({ error: 'Bad upload request' })
@@ -45,8 +45,8 @@ export default async function handler(req, res) {
     const target = filePath(userId, id, type.ext)
     await mkdir(path.dirname(target), { recursive: true })
     await writeFile(target, file, { flag: 'wx' })
-    const row = { id, user_id: userId, client_id: clientId, name: cleanName(name), kind: KINDS.includes(String(kind)) ? String(kind) : 'Other', mime: type.mime, ext: type.ext, size: file.length, note: String(note || '').slice(0, 300) || null }
-    const { data, error } = await auth.db.from('client_files').insert(row).select('id, name, kind, mime, size, note, created_at').single()
+    const row = { id, user_id: userId, client_id: clientId, name: cleanName(name), kind: KINDS.includes(String(kind)) ? String(kind) : 'Other', category: CATEGORIES.includes(String(category)) ? String(category) : 'Other', mime: type.mime, ext: type.ext, size: file.length, note: String(note || '').slice(0, 300) || null }
+    const { data, error } = await auth.db.from('client_files').insert(row).select('id, name, kind, category, mime, size, note, created_at').single()
     if (error) { await unlink(target).catch(() => {}); console.error('[client-file-upload] db', error.message); return res.status(500).json({ error: 'Could not save the file record' }) }
     await removeUpload(userId, upload)
     return res.status(201).json({ file: data })
