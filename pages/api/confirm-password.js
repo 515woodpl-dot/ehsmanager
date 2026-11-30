@@ -1,5 +1,6 @@
 import { requireUser } from '../../lib/api-auth'
 import { passwordMatches } from '../../lib/passwordCheck'
+import { logSecurityEvent } from '../../lib/securityLog'
 
 // Studio only: checks the account password before the first passkey is added.
 export default async function handler(req, res) {
@@ -8,7 +9,10 @@ export default async function handler(req, res) {
   const auth = await requireUser(req, res)
   if (!auth) return
   try {
-    if (!(await passwordMatches(auth.user.email, String(req.body?.password || '')))) return res.status(401).json({ error: 'That is not your account password.' })
+    if (!(await passwordMatches(auth.user.email, String(req.body?.password || '')))) {
+      await logSecurityEvent(auth, req, 'password_check_failed', { for: 'first passkey' })
+      return res.status(401).json({ error: 'That is not your account password.' })
+    }
   } catch (error) {
     return res.status(429).json({ error: error.message })
   }

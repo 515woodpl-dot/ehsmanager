@@ -202,7 +202,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
               </>
             )}
 
-            {leftTab === 'checklist' && <><Checklist items={liveClient.checklist} template={templateItems('web')} toast={toast}
+            {leftTab === 'checklist' && <><Checklist items={liveClient.checklist} template={templateItems('web')} toast={toast} contextLabel={liveClient.name}
               onChange={next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))}
               onStart={() => { setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: newChecklist() } : c) })); toast('Checklist started') }} />
               <ClientFiles client={liveClient} toast={toast} /></>}

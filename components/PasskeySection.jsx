@@ -42,7 +42,7 @@ export function PasskeySection({ Section, toast }) {
   const remove = async passkey => {
     const last = passkeys.length === 1
     if (!(await askConfirm(last ? `Remove "${passkey.friendly_name || 'Passkey'}"? It is your last passkey: signing in will only need your password again.` : `Remove "${passkey.friendly_name || 'Passkey'}"? That device will no longer unlock the app.`, { confirmLabel: 'Remove', danger: true }))) return
-    try { await removePasskey(passkey.id); toast('Passkey removed'); await load() } catch (e) { toast(e.message) }
+    try { await removePasskey(passkey.id, passkey.friendly_name || ''); toast('Passkey removed'); await load() } catch (e) { toast(e.message) }
   }
 
   return (

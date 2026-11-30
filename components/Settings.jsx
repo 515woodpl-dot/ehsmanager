@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PasskeySection } from './PasskeySection'
+import { SecurityLogSection } from './SecurityLogSection'
 import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
 import { canPromptInstall, currentSubscription, deviceName, isIOS, isStandalone, promptInstall, pushSupported, subscribe, subscribePush } from '../lib/pwa'
@@ -400,6 +401,7 @@ export default function Settings({ toast = () => {} }) {
 
       <InstallSection toast={toast} />
       <PasskeySection Section={Section} toast={toast} />
+      <SecurityLogSection Section={Section} />
       <PasswordSection toast={toast} />
 
       <p style={{ fontSize: 12, color: C.faint, marginTop: 4 }}>Keys are encrypted on the server and never shown again after saving — only their last 4 characters.</p>

@@ -49,7 +49,7 @@ export default function MyApps({ data, setData, toast }) {
         {heading(open.name, `${(APP_KINDS[open.kind] || APP_KINDS.other).label} · ${progress.done} of ${progress.total} done`,
           <button type="button" style={{ ...T.btn, color: C.red, borderColor: C.red }} onClick={() => removeApp(open)}>Delete</button>)}
         <div style={{ ...T.card, padding: '20px 22px' }}>
-          <Checklist items={open.items} template={templateItems(open.kind)} toast={toast} onChange={items => updateItems(open.id, items)} />
+          <Checklist items={open.items} template={templateItems(open.kind)} toast={toast} contextLabel={open.name} onChange={items => updateItems(open.id, items)} />
         </div>
       </div>
     )

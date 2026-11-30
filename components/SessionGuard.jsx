@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
+import { reportEvent } from '../lib/mfa'
 
 // Auto sign-out after IDLE_MS without activity, with a warning shortly before.
 // Coming back to the app (or reopening it) after that long also signs out.
@@ -14,6 +15,7 @@ const readLast = () => { try { return Number(localStorage.getItem(LAST_KEY)) || 
 const writeLast = at => { try { localStorage.setItem(LAST_KEY, String(at)) } catch {} }
 
 export async function signOutNow(reason) {
+  if (reason === 'idle') await Promise.race([reportEvent('signed_out_idle'), new Promise(done => setTimeout(done, 1500))])
   try { if (reason) sessionStorage.setItem(SIGNOUT_REASON_KEY, reason) } catch {}
   try { localStorage.removeItem(LAST_KEY) } catch {}
   if (pibase) await pibase.auth.signOut()

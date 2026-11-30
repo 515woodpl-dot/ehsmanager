@@ -1,4 +1,5 @@
 import { needsStepUp, requireUser } from '../../lib/api-auth'
+import { logSecurityEvent } from '../../lib/securityLog'
 import { decryptText, encryptText, vaultReady } from '../../lib/vault'
 
 // Studio only: encrypts a password before it is saved on a checklist step, and
@@ -14,8 +15,14 @@ export default async function handler(req, res) {
   try {
     if (action === 'encrypt') return res.status(200).json({ cipher: encryptText(auth.user.id, req.body?.text) })
     if (action === 'decrypt') {
-      if (needsStepUp(auth)) return res.status(423).json({ error: 'Confirm with your passkey first', code: 'locked' })
-      return res.status(200).json({ text: decryptText(auth.user.id, req.body?.cipher) })
+      const context = String(req.body?.context || '').slice(0, 120)
+      if (needsStepUp(auth)) {
+        await logSecurityEvent(auth, req, 'password_reveal_blocked', context ? { item: context } : {})
+        return res.status(423).json({ error: 'Confirm with your passkey first', code: 'locked' })
+      }
+      const text = decryptText(auth.user.id, req.body?.cipher)
+      await logSecurityEvent(auth, req, 'password_revealed', context ? { item: context } : {})
+      return res.status(200).json({ text })
     }
   } catch (error) {
     return res.status(400).json({ error: action === 'decrypt' ? 'That password could not be read. Save it again.' : (error.message || 'Could not save that') })

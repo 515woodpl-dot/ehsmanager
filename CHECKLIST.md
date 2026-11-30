@@ -7,6 +7,18 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Security log (v2.12.0)
+
+- [x] **Settings → Security log**: sign-ins (successful and failed, from PiBase), passkey used /
+      added / removed, saved passwords shown or copied (which client and step), client files
+      opened or deleted, attempts refused without the passkey, wrong passwords, idle sign-outs.
+      With device and IP. Append-only: the server can add entries, nobody can edit or delete
+      them through the app or the API.
+- [x] Database: `security_events` + `sign_in_history` view, and the old 515-only passkey tables
+      dropped — `pibase-migration-014-security-log.sql`, applied to `p_bcb1de3b`.
+
+---
+
 ## 2026-11-30 — Passkeys checked by PiBase (v2.11.0)
 
 - [x] **Passkeys now live in PiBase** (WebAuthn second factor), not in a 515-only table. After

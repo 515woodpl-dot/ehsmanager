@@ -5,7 +5,7 @@ import { LoginPanel } from './LoginPanel'
 
 // Website build checklist for one client. Starts empty; "Start checklist"
 // adds the default items, which can then be ticked, skipped, noted or removed.
-export function Checklist({ items, onChange, onStart, template, toast = () => {}, startTitle = 'Website checklist', startText = 'Track the domain, hosting, email, template and launch steps for this project.' }) {
+export function Checklist({ items, onChange, onStart, template, toast = () => {}, contextLabel = '', startTitle = 'Website checklist', startText = 'Track the domain, hosting, email, template and launch steps for this project.' }) {
   const list = Array.isArray(items) ? items : null
   const [noteOpen, setNoteOpen] = useState(null)
   const [loginOpen, setLoginOpen] = useState(null)
@@ -74,7 +74,7 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
                       onBlur={e => { patch(item.id, { note: e.target.value.trim() }); setNoteOpen(null) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
                   )}
                   {item.login && loginOpen !== item.id && (item.login.service || item.login.user) && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🔑 {[item.login.service, item.login.user].filter(Boolean).join(' · ')}{item.login.pw ? ' · password saved' : ''}</div>}
-                  {loginOpen === item.id && <LoginPanel login={item.login} toast={toast} onClose={() => setLoginOpen(null)} onSave={login => patch(item.id, { login: login || null })} />}
+                  {loginOpen === item.id && <LoginPanel login={item.login} toast={toast} context={[contextLabel, item.label].filter(Boolean).join(' · ')} onClose={() => setLoginOpen(null)} onSave={login => patch(item.id, { login: login || null })} />}
                   <div style={{ display: 'flex', gap: 14, marginTop: 4 }}>
                     <button type="button" style={linkBtn} onClick={() => setNoteOpen(noteOpen === item.id ? null : item.id)}>{item.note ? 'Edit note' : 'Add note'}</button>
                     <button type="button" style={linkBtn} onClick={() => setLoginOpen(loginOpen === item.id ? null : item.id)}>{item.login ? 'Login ✓' : 'Add login'}</button>

@@ -5,7 +5,7 @@ import { authedJson } from '../lib/authedFetch'
 // A saved login for one checklist step (service, email or username, password).
 // The password is encrypted on the server before it is saved and only comes
 // back when you tap Show or Copy.
-export function LoginPanel({ login, onSave, onClose, toast }) {
+export function LoginPanel({ login, onSave, onClose, toast, context = '' }) {
   const [service, setService] = useState(login?.service || '')
   const [user, setUser] = useState(login?.user || '')
   const [password, setPassword] = useState('')
@@ -15,7 +15,7 @@ export function LoginPanel({ login, onSave, onClose, toast }) {
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const readSaved = async () => (await authedJson('/api/vault', { action: 'decrypt', cipher: login.pw })).text
+  const readSaved = async () => (await authedJson('/api/vault', { action: 'decrypt', cipher: login.pw, context: [context, login.service].filter(Boolean).join(' · ') })).text
   const show = async () => {
     if (revealed !== null) { setRevealed(null); return }
     try { setRevealed(await readSaved()); clearTimeout(timer.current); timer.current = setTimeout(() => setRevealed(null), 20000) } catch (error) { toast(error.message) }
