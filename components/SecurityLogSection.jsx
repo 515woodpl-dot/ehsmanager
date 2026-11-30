@@ -8,6 +8,7 @@ const LABELS = {
   files_deleted_with_project: 'Files deleted with a project', password_check_failed: 'Wrong account password entered',
   passkey_signin: 'Passkey used to sign in', passkey_added: 'Passkey added', passkey_removed: 'Passkey removed',
   signed_out_idle: 'Signed out after 5 minutes idle',
+  passkey_only_data_on: 'Studio data switched to passkey-only', passkey_only_data_off: 'Passkey-only data switched off',
 }
 const when = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const describe = d => [d?.client, d?.file, d?.item, d?.name, d?.count ? `${d.count} files` : ''].filter(Boolean).join(' · ')

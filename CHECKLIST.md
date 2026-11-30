@@ -7,6 +7,21 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Passkey-only data, ready to switch on (v2.12.2)
+
+- [x] `pibase-migration-015-passkey-only-data.sql`: every studio table's rule becomes "owner AND
+      passkey-confirmed session (aal2)"; the sign-in history view too. Tested on a copy of the
+      database: password-only sessions see and write nothing, passkey sessions see everything,
+      other accounts and anonymous see nothing. `pibase-migration-015-down.sql` undoes it
+      (tested).
+- [ ] **Not applied yet** — it must only be switched on after the owner has a PiBase passkey
+      (Settings → Passkey), otherwise the app would look empty. Apply with:
+      `docker exec -i pibase-m0-postgres-1 psql -U postgres -d p_bcb1de3b -v ON_ERROR_STOP=1 < pibase-migration-015-passkey-only-data.sql`
+- [x] Server (not in this repo): apps run as the limited `webapps` user (`apps` command), listen
+      on 127.0.0.1 only, firewall on (22/80/443), nightly backups encrypted with `age`.
+
+---
+
 ## 2026-11-30 — Server: app runs as a limited user (v2.12.1)
 
 - [x] `deploy.sh` restarts the app wherever it runs (root's PM2 before the move, the limited
