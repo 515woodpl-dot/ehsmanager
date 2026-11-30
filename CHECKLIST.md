@@ -7,6 +7,13 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Server: app runs as a limited user (v2.12.1)
+
+- [x] `deploy.sh` restarts the app wherever it runs (root's PM2 before the move, the limited
+      `webapps` user's PM2 after it, via `/usr/local/bin/apps`) and gives `.next` to `webapps`.
+
+---
+
 ## 2026-11-30 — Security log (v2.12.0)
 
 - [x] **Settings → Security log**: sign-ins (successful and failed, from PiBase), passkey used /
