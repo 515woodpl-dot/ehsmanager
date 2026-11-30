@@ -7,6 +7,30 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Saved logins and client files (v2.7.0)
+
+- [x] **Logins on checklist steps** (client checklists and My apps): "Add login" saves
+      service, email/username and password on a step. The password is encrypted on
+      the server (AES-256-GCM, key from `SETTINGS_ENCRYPTION_KEY`, bound to your
+      account) before it is saved; it only comes back when you tap Show or Copy
+      (auto-hides after 20 s). Anyone signed in to the studio can reveal it.
+      API: `/api/vault`.
+- [x] **Files** section under each client's Checklist tab: upload PDFs or photos
+      (JPG/PNG/WebP) of purchases: invoices, receipts, contracts; type, note, date,
+      size. Up to 25 MB, uploaded in 512 KB pieces (the web server allows 1 MB per
+      request). The server checks the bytes really are a PDF/photo. Files are saved
+      on the server's disk in `FILES_DIR` (default `/var/www/515-files`), outside the
+      code folder, and opened only through a signed link that expires in 10 minutes.
+      Deleting a project deletes its files. APIs: `/api/client-file*`.
+- [x] Database: `client_files` — `pibase-migration-010-client-files.sql`, already
+      applied to `p_bcb1de3b`.
+- [ ] **Back up `/var/www/515-files`** together with the database. Files are not in
+      the database.
+- [ ] Do not store a master / banking password here. If `SETTINGS_ENCRYPTION_KEY` is
+      ever changed, saved passwords can't be read and must be re-entered.
+
+---
+
 ## 2026-11-29 — Project checklist, My apps, reload button, version label (v2.6.0)
 
 - [x] **Checklist tab** on every client card (phone: Details · Create · Activity ·

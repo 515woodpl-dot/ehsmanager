@@ -6,6 +6,8 @@ import { removeClient } from '../lib/data'
 import { InvoiceModal } from './InvoiceModals'
 import { ShareLinksModal } from './ServiceLinks'
 import { Checklist } from './Checklist'
+import { ClientFiles } from './ClientFiles'
+import { authedJson } from '../lib/authedFetch'
 import { checklistProgress, newChecklist, templateItems } from '../lib/checklist'
 import { invoiceLabel } from '../lib/invoices'
 import { docTone, quoteLabel } from '../lib/documents'
@@ -127,6 +129,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
   }
 
   const del = () => {
+    authedJson('/api/client-file', { action: 'purge', clientId: client.id }).catch(() => {}) // saved PDFs go with the project
     setData(d => removeClient(d, client.id))
     toast('Project deleted'); setConfirmDelete(false); onClose()
   }
@@ -199,9 +202,10 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
               </>
             )}
 
-            {leftTab === 'checklist' && <Checklist items={liveClient.checklist} template={templateItems('web')}
+            {leftTab === 'checklist' && <><Checklist items={liveClient.checklist} template={templateItems('web')} toast={toast}
               onChange={next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))}
-              onStart={() => { setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: newChecklist() } : c) })); toast('Checklist started') }} />}
+              onStart={() => { setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: newChecklist() } : c) })); toast('Checklist started') }} />
+              <ClientFiles client={liveClient} toast={toast} /></>}
 
             {leftTab === 'activity' && (
               <div>
@@ -614,6 +618,7 @@ export default function Projects({ data, setData, toast }) {
   }
 
   const deletePermanently = (id) => {
+    authedJson('/api/client-file', { action: 'purge', clientId: id }).catch(() => {})
     setData(d => removeClient(d, id))
     setArchiveDelete(null); toast('Project deleted')
   }
