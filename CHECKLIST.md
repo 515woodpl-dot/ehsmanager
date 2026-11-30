@@ -5,7 +5,11 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
-## 2026-11-29 — Reload button, payments, dashboard (v2.4.0)
+## 2026-11-29 — Reload button, payments, dashboard, notification fit (v2.4.1)
+
+- [x] The bottom notification ("✓ … moved to …") was wider than a phone and cut off
+      on both sides. It now wraps onto two lines, stays 16 px from each edge and sits
+      above the phone's bottom bar.
 
 - [x] **Reload button** (↻) in the top bar, next to the Saved status. Checks for a
       new version and reloads, so the installed app doesn't need to be closed and
