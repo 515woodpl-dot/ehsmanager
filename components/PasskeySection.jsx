@@ -13,6 +13,7 @@ const day = iso => iso ? new Date(iso).toLocaleDateString('en-US', { month: 'sho
 export function PasskeySection({ Section, toast }) {
   const [info, setInfo] = useState(null) // { locked, passkeys }
   const [name, setName] = useState('')
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [, tick] = useState(0)
   const [supported, setSupported] = useState(true)
@@ -24,7 +25,8 @@ export function PasskeySection({ Section, toast }) {
   const add = async () => {
     setBusy(true)
     try {
-      const { options, token } = await authedJson('/api/passkey', { action: 'register-options' })
+      const { options, token } = await authedJson('/api/passkey', { action: 'register-options', password })
+      setPassword('')
       const response = await startRegistration({ optionsJSON: options })
       const result = await authedJson('/api/passkey', { action: 'register-verify', response, token, name })
       if (result.unlock) setUnlock(result.unlock)
@@ -59,9 +61,14 @@ export function PasskeySection({ Section, toast }) {
               <button type="button" style={T.btnSm} onClick={() => remove(passkey)}>Remove</button>
             </div>
           ))}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14, maxWidth: 520 }}>
+          {info.passkeys.length === 0 && (
+            <div style={{ marginTop: 14, maxWidth: 520 }}>
+              <input aria-label="Your account password" type="password" autoComplete="current-password" style={{ ...T.formInput, fontSize: 16, width: '100%' }} value={password} onChange={e => setPassword(e.target.value)} placeholder="Your account password (to confirm it is you)" />
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: info.passkeys.length === 0 ? 8 : 14, maxWidth: 520 }}>
             <input aria-label="Name for this passkey" style={{ ...T.formInput, flex: '2 1 180px', fontSize: 16 }} value={name} maxLength={60} onChange={e => setName(e.target.value)} placeholder="Name, e.g. My phone" />
-            <button type="button" style={T.btnPrimary} onClick={add} disabled={busy || !supported}>{busy ? 'Waiting for your device…' : 'Add a passkey on this device'}</button>
+            <button type="button" style={T.btnPrimary} onClick={add} disabled={busy || !supported || (info.passkeys.length === 0 && !password)}>{busy ? 'Waiting for your device…' : 'Add a passkey on this device'}</button>
           </div>
           {info.passkeys.length === 1 && <div style={{ fontSize: 12.5, color: C.amber, marginTop: 10, maxWidth: 520, lineHeight: 1.45 }}>Add a passkey on a second device too (for example your phone and your Mac). If you lose the only one, ask for it to be reset.</div>}
           {info.locked && (

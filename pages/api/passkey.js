@@ -1,5 +1,5 @@
 import { requireUser } from '../../lib/api-auth'
-import { finishRegistration, finishUnlock, issueUnlock, lockedOut, registrationOptions, unlockOptions } from '../../lib/passkeys'
+import { consumeChallenge, finishRegistration, finishUnlock, issueUnlock, lockedOut, passwordMatches, registrationOptions, unlockOptions } from '../../lib/passkeys'
 
 // Studio only: manage the passkeys that guard saved passwords and client files.
 //  list              -> your passkeys and whether the lock is on
@@ -24,11 +24,15 @@ export default async function handler(req, res) {
     }
     if (action === 'register-options') {
       if (await locked()) return tell(423)({ error: 'Unlock first', code: 'locked' })
-      return res.status(200).json(await registrationOptions({ userId, email: auth.user.email, existing: await rows() }))
+      const existing = await rows()
+      // The first passkey turns the lock on, so it must come from you, not just from a signed-in device.
+      if (!existing.length && !(await passwordMatches(auth.user.email, String(req.body?.password || '')))) return tell(401)({ error: 'That is not your account password.', code: 'password' })
+      return res.status(200).json(await registrationOptions({ userId, email: auth.user.email, existing }))
     }
     if (action === 'register-verify') {
       if (await locked()) return tell(423)({ error: 'Unlock first', code: 'locked' })
-      const saved = await finishRegistration({ userId, response: req.body?.response, token: req.body?.token })
+      const { challenge, ...saved } = await finishRegistration({ userId, response: req.body?.response, token: req.body?.token })
+      await consumeChallenge(auth.db, userId, challenge)
       const name = String(req.body?.name || 'Passkey').trim().slice(0, 60) || 'Passkey'
       const { error } = await auth.db.from('passkeys').insert({ user_id: userId, ...saved, name })
       if (error) return tell(error.code === '23505' ? 409 : 500)({ error: error.code === '23505' ? 'That passkey is already added.' : 'Could not save the passkey' })
@@ -40,7 +44,8 @@ export default async function handler(req, res) {
       return res.status(200).json(await unlockOptions({ userId, rows: list }))
     }
     if (action === 'unlock-verify') {
-      const { row, newCounter } = await finishUnlock({ userId, response: req.body?.response, token: req.body?.token, rows: await rows() })
+      const { row, newCounter, challenge } = await finishUnlock({ userId, response: req.body?.response, token: req.body?.token, rows: await rows() })
+      await consumeChallenge(auth.db, userId, challenge)
       await auth.db.from('passkeys').update({ counter: newCounter, last_used_at: new Date().toISOString() }).eq('id', row.id).eq('user_id', userId)
       return res.status(200).json({ unlock: issueUnlock(userId) })
     }

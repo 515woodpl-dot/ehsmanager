@@ -19,8 +19,9 @@ export default async function handler(req, res) {
     if (!UUID.test(id)) return res.status(400).json({ error: 'Bad file' })
     const { data: row } = await auth.db.from('client_files').select('id, ext').eq('id', id).eq('user_id', userId).maybeSingle()
     if (!row) return res.status(404).json({ error: 'File not found' })
-    if (action === 'delete') { await remove(row); return res.status(200).json({ deleted: true }) }
+    // Opening and deleting a single file both need the passkey when the lock is on.
     if (await lockedOut(auth.db, userId, req)) return res.status(423).json({ error: 'Unlock with your passkey first', code: 'locked' })
+    if (action === 'delete') { await remove(row); return res.status(200).json({ deleted: true }) }
     try { return res.status(200).json({ url: `/api/client-file-download?t=${signDownload(row.id)}` }) } catch { return res.status(503).json({ error: 'Set CONTRACT_SIGNING_SECRET on the server to open files' }) }
   }
   if (action === 'purge') {

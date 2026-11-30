@@ -7,6 +7,22 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Passkey lock audit fixes (v2.9.1)
+
+- [x] **Unlocks work once.** Each passkey challenge is recorded when used
+      (`passkey_challenges`), so a copied unlock answer can't be replayed. Needed because
+      phone passkeys synced through Google or iCloud report a signature counter of 0,
+      which made the counter check useless for them. Fails closed if the table can't be
+      written. Database: `pibase-migration-013-passkey-challenges.sql`, applied to
+      `p_bcb1de3b` (server-only; browsers can't see it).
+- [x] **First passkey needs your account password.** Turning the lock on from a stolen
+      signed-in device is no longer possible without the password. The check signs in
+      through PiBase and ends that temporary session straight away.
+- [x] **Deleting a single file also needs the unlock** (opening already did). Deleting a
+      whole project still removes its files without the passkey prompt.
+
+---
+
 ## 2026-11-30 — Passkey lock (v2.9.0)
 
 - [x] **Passkey lock** (Settings → Passkey lock). Add a passkey on a device (fingerprint, face or
