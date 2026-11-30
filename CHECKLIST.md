@@ -7,7 +7,11 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
-## 2026-11-30 — Saved logins and client files (v2.7.0)
+## 2026-11-30 — Saved logins, client files, notification fit (v2.7.1)
+
+- [x] The bottom notification ("✓ … moved to Active Project") was wider than a phone
+      and cut off on both sides. It now wraps onto two lines, stays 16 px from each
+      edge and sits above the phone's bottom bar. (Both apps.)
 
 - [x] **Logins on checklist steps** (client checklists and My apps): "Add login" saves
       service, email/username and password on a step. The password is encrypted on
