@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import Head from 'next/head'
 import { T, C } from '../lib/tokens'
 import { reloadApp } from '../lib/pwa'
+import { SessionGuard, signOutNow } from '../components/SessionGuard'
 import { versionLabel } from '../lib/version'
 import { seed } from '../lib/data'
 import { pibase } from '../lib/pibase'
@@ -399,7 +400,7 @@ export default function Home() {
 
   const handleSignOut = async () => {
     if (saveStatus !== 'saved' && !window.confirm('Changes are still saving. Sign out anyway?')) return
-    if (pibase) await pibase.auth.signOut()
+    if (pibase) await signOutNow()
   }
 
   if (!dbReady) {
@@ -485,6 +486,7 @@ export default function Home() {
         </div>
 
         {toastMsg && <Toast msg={toastMsg} onDone={() => setToastMsg(null)} />}
+        {pibase && <SessionGuard user={user} saveStatus={saveStatus} />}
         {calendarCardModal && <CardModal client={calendarCardModal} stages={data.stages || []} sessionTypes={data.sessionTypes || []} data={data} setData={setData} onClose={() => setCalendarCardModal(null)} toast={toast} />}
       </div>
 

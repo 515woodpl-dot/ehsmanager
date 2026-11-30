@@ -7,6 +7,21 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Passkey at sign-in, auto sign-out after 5 minutes (v2.10.0)
+
+- [x] **Passkey at sign-in.** When a passkey is set up, the app opens behind an "Unlock
+      515Studio" screen until the passkey is used (fingerprint, face or screen lock), after
+      every sign-in or reopening. A reload within the 15-minute unlock stays open. The screen
+      also has Sign out. Note: this screen is in the app; the PiBase data API itself still
+      accepts the password session (saved passwords and files ARE checked on the server).
+- [x] **Auto sign-out after 5 minutes without activity** (taps, typing, scrolling). A
+      warning with "Stay signed in" shows 30 seconds before. Coming back to the app, or
+      reopening it, after more than 5 minutes away signs out straight away. Waits for a save
+      that is still running (up to a minute). The login page explains why you were signed out.
+- [x] Signing out (by hand or automatically) clears the passkey unlock for that tab.
+
+---
+
 ## 2026-11-30 — Passkey lock starts locked (v2.9.2)
 
 - [x] Adding a passkey no longer unlocks for 15 minutes. The lock is on straight away, so the

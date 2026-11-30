@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { pibase } from '../lib/pibase'
@@ -13,6 +13,14 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [error, setError]   = useState(null)
   const [success, setSuccess] = useState(null)
+  const [notice, setNotice] = useState('')
+  // Explain an automatic sign-out (5 minutes without activity).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('515-signout-reason') === 'idle') setNotice('You were signed out after 5 minutes without activity. Sign in again to continue.')
+      sessionStorage.removeItem('515-signout-reason')
+    } catch {}
+  }, [])
 
   const handleLogin = async () => {
     if (!pibase) { setError('PIBASE is not configured.'); return }
@@ -78,6 +86,7 @@ export default function Login() {
               </div>
             )}
 
+            {notice && <div role="status" style={{ fontSize: 13, color: C.muted, background: C.surface2, borderRadius: 8, padding: '10px 12px', marginBottom: 12, lineHeight: 1.45 }}>{notice}</div>}
             {error && (
               <div style={{ background: '#FFF5F5', border: '1px solid #FED7D7', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13.5, color: '#C53030' }}>
                 {error}

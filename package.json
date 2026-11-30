@@ -1,6 +1,6 @@
 {
   "name": "ehs-studio-manager",
-  "version": "2.9.2",
+  "version": "2.10.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
