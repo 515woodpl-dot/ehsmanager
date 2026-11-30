@@ -7,6 +7,23 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Passkey lock (v2.9.0)
+
+- [x] **Passkey lock** (Settings → Passkey lock). Add a passkey on a device (fingerprint, face or
+      screen lock). With at least one passkey, revealing/copying a saved password and opening a
+      client file ask for it ("Unlock to continue"), then stay unlocked for 15 minutes (this tab
+      only; "Lock now" in Settings). Sign-in is unchanged (PiBase has no passkeys: it only does
+      password + TOTP). Enforced on the server: `/api/vault` (decrypt) and `/api/client-file`
+      (open) return 423 without a valid unlock token. Adding or removing a passkey also needs
+      the unlock. WebAuthn via `@simplewebauthn`, user verification required, signed 5-minute
+      challenges, replay-safe counters. APIs: `/api/passkey`. Database: `passkeys` —
+      `pibase-migration-012-passkeys.sql`, already applied to `p_bcb1de3b`.
+- [ ] Add passkeys on two devices (phone + Mac). **If all passkeys are lost**, reset the lock on
+      the server: `docker exec pibase-m0-postgres-1 psql -U postgres -d p_bcb1de3b -c "delete from passkeys"`.
+- [ ] Not a passkey *sign-in*: that needs WebAuthn added to PiBase itself (separate project).
+
+---
+
 ## 2026-11-30 — Saved logins, client files (rename, categories), notification fit (v2.8.0)
 
 - [x] **Files: rename and categorize.** Each file has **Rename / edit** (name, type, category,

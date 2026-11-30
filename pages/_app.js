@@ -4,6 +4,7 @@ import '../styles/globals.css'
 import { pibase } from '../lib/pibase'
 import { AppHead, PwaManager } from '../components/AppShell'
 import { DialogHost } from '../components/UI'
+import { UnlockHost } from '../components/UnlockHost'
 
 const PUBLIC_ROUTES = ['/login', '/contact', '/booking', '/sign', '/invoice', '/quote', '/questionnaire', '/chat', '/proposal']
 
@@ -81,5 +82,6 @@ export default function App({ Component, pageProps }) {
     <Component {...pageProps} />
     {appPage && <PwaManager />}
     {appPage && <DialogHost />}
+    {appPage && <UnlockHost />}
   </>
 }
