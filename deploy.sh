@@ -6,6 +6,18 @@
 
 set -u
 
+# The app runs under PM2 as the limited "webapps" user (see /usr/local/bin/apps). Before
+# that move it ran in root's PM2, so restart it wherever it is running. The build output
+# (.next) must belong to webapps so Next.js can write its cache.
+restart_app() {
+  if [ -x /usr/local/bin/apps ] && /usr/local/bin/apps describe studio-manager >/dev/null 2>&1; then
+    chown -R webapps:webapps .next
+    /usr/local/bin/apps restart studio-manager
+  else
+    pm2 restart studio-manager
+  fi
+}
+
 # Everything runs inside main(), so bash reads the whole file before the
 # git reset below replaces it with the new version.
 main() {
@@ -20,7 +32,7 @@ main() {
     [ -f .next-prev/BUILD_ID ] || { echo "❌ No previous build to roll back to."; exit 1; }
     echo "⏪ Rolling back to the previous build..."
     mv .next .next-failed && mv .next-prev .next && mv .next-failed .next-prev
-    pm2 restart studio-manager
+    restart_app
     echo "✅ Rolled back. (Run deploy.sh again to return to the newest version.)"
     exit 0
   fi
@@ -47,7 +59,7 @@ main() {
   rm -rf .next-prev
   [ -d .next ] && mv .next .next-prev
   mv .next-build .next
-  pm2 restart studio-manager
+  restart_app
 
   echo "✅ Done! $(git log --oneline -1) is live at https://manager.elliesheartstrings.com"
 }
