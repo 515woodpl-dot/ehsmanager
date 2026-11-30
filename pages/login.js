@@ -3,6 +3,9 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { pibase } from '../lib/pibase'
 import { T, C } from '../lib/tokens'
+import { PasskeyStepUp } from '../components/PasskeyStepUp'
+import { listFactors, sessionAAL, verifiedPasskeys } from '../lib/mfa'
+import { signOutNow } from '../components/SessionGuard'
 
 export default function Login() {
   const router = useRouter()
@@ -14,6 +17,7 @@ export default function Login() {
   const [error, setError]   = useState(null)
   const [success, setSuccess] = useState(null)
   const [notice, setNotice] = useState('')
+  const [passkeys, setPasskeys] = useState(null) // passkey step right after the password
   // Explain an automatic sign-out (5 minutes without activity).
   useEffect(() => {
     try {
@@ -26,9 +30,15 @@ export default function Login() {
     if (!pibase) { setError('PIBASE is not configured.'); return }
     if (!email || !password) { setError('Email and password required'); return }
     setLoading(true); setError(null)
-    const { error } = await pibase.auth.signInWithPassword({ email, password })
+    const { data, error } = await pibase.auth.signInWithPassword({ email, password })
+    if (error) { setLoading(false); setError(error.message); return }
+    // With a passkey set up, ask for it here (the app would ask anyway; this saves a page load).
+    try {
+      const token = data?.session?.access_token
+      const keys = token ? verifiedPasskeys(await listFactors(token)) : []
+      if (keys.length && sessionAAL(token) !== 'aal2') { setLoading(false); setPasskeys(keys); return }
+    } catch {}
     setLoading(false)
-    if (error) { setError(error.message); return }
     router.push('/')
   }
 
@@ -48,6 +58,14 @@ export default function Login() {
   }
 
   const handleKey = e => { if (e.key === 'Enter') tab === 'login' ? handleLogin() : handleSignup() }
+
+  if (passkeys) {
+    return (
+      <div className="login-shell" style={{ minHeight: '100dvh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <PasskeyStepUp passkeys={passkeys} cancelLabel="Sign out" onCancel={() => { setPasskeys(null); signOutNow() }} onDone={() => router.push('/')} />
+      </div>
+    )
+  }
 
   return (
     <>

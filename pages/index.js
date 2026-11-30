@@ -275,7 +275,6 @@ export default function Home() {
         const passkeys = verifiedPasskeys(await listFactors(session.access_token))
         if (generation !== loadGeneration) return
         if (passkeys.length && sessionAAL(session.access_token) !== 'aal2') { setStepUp(passkeys); setDbReady(false); setAuthChecked(true); return }
-        setStepUp(null)
       } catch (error) {
         if (generation !== loadGeneration) return
         setLoadError(`Could not check your passkey: ${error.message}`)
@@ -288,9 +287,11 @@ export default function Home() {
         setData(dbData)
         setLoadError('')
         setDbReady(true)
+        setStepUp(null) // keep "Opening your studio…" until the data is in
       } catch (error) {
         if (generation !== loadGeneration) return
         console.error('[db] initial load', error)
+        setStepUp(null)
         setLoadError(error.message)
         setDbReady(false)
       }
@@ -421,7 +422,9 @@ export default function Home() {
 
   if (stepUp) {
     return <main style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: C.bg }}>
-      <PasskeyStepUp passkeys={stepUp} cancelLabel="Sign out" onCancel={() => signOutNow()} onDone={() => window.location.reload()} />
+      {stepUp === 'opening'
+        ? <div style={{ fontSize: 15, color: C.muted }}>Opening your studio…</div>
+        : <PasskeyStepUp passkeys={stepUp} cancelLabel="Sign out" onCancel={() => signOutNow()} onDone={() => setStepUp('opening')} />}
     </main>
   }
 

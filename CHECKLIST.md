@@ -7,6 +7,13 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Faster passkey sign-in (v2.12.3)
+
+- [x] The passkey step now appears right on the login page after the password (no page switch first).
+- [x] The fingerprint/face prompt opens by itself once ready; if the browser needs a tap, the button stays.
+- [x] No full page reload after the passkey: the app keeps "Opening your studio…" up and loads the data once.
+- [x] The security-log write no longer delays the passkey step.
+
 ## 2026-11-30 — Passkey-only data, ready to switch on (v2.12.2)
 
 - [x] `pibase-migration-015-passkey-only-data.sql`: every studio table's rule becomes "owner AND
