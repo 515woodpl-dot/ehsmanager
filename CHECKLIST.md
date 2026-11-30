@@ -7,6 +7,23 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-11-30 — Passkeys checked by PiBase (v2.11.0)
+
+- [x] **Passkeys now live in PiBase** (WebAuthn second factor), not in a 515-only table. After
+      the password, the app asks for the passkey before loading anything; PiBase then marks
+      the session `aal2` on the server. Settings → Passkey adds/removes them (first one asks
+      for the account password).
+- [x] Saved passwords and client files are refused (423) unless the session is `aal2`
+      (`needsStepUp` in `lib/api-auth.js`), checked from the token PiBase signed.
+- [x] The separate 15-minute "unlock" is gone: one passkey check per sign-in, plus the
+      5-minute idle sign-out (password-manager style).
+- [x] Removed the 515-only passkey code (`/api/passkey`, `lib/passkeys.js`,
+      `@simplewebauthn/server`). The old `passkeys` / `passkey_challenges` tables are unused.
+- [ ] Next: switch every studio table's rule to require `aal2` (data no longer readable with
+      the password alone) once the owner's PiBase passkey is added.
+
+---
+
 ## 2026-11-30 — Passkey at sign-in, auto sign-out after 5 minutes (v2.10.0)
 
 - [x] **Passkey at sign-in.** When a passkey is set up, the app opens behind an "Unlock

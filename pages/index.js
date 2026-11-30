@@ -3,6 +3,8 @@ import Head from 'next/head'
 import { T, C } from '../lib/tokens'
 import { reloadApp } from '../lib/pwa'
 import { SessionGuard, signOutNow } from '../components/SessionGuard'
+import { PasskeyStepUp } from '../components/PasskeyStepUp'
+import { listFactors, sessionAAL, verifiedPasskeys } from '../lib/mfa'
 import { versionLabel } from '../lib/version'
 import { seed } from '../lib/data'
 import { pibase } from '../lib/pibase'
@@ -222,6 +224,7 @@ export default function Home() {
   const [loadError, setLoadError] = useState('')
   const [saveStatus, setSaveStatus] = useState('saved')
   const [reloading, setReloading] = useState(false)
+  const [stepUp, setStepUp] = useState(null) // passkeys to confirm before the studio opens
   const [retryTick, setRetryTick] = useState(0)
   const toast = msg => setToastMsg(msg)
 
@@ -264,8 +267,21 @@ export default function Home() {
 
     const loadSession = async session => {
       const generation = ++loadGeneration
-      if (!session) { setUser(null); setDbReady(false); setData(seed); setAuthChecked(true); return }
+      if (!session) { setUser(null); setStepUp(null); setDbReady(false); setData(seed); setAuthChecked(true); return }
       setUser(session.user)
+      // Passkey step: with a passkey set up, nothing loads until this session has
+      // used it (PiBase then marks the session aal2 on the server).
+      try {
+        const passkeys = verifiedPasskeys(await listFactors(session.access_token))
+        if (generation !== loadGeneration) return
+        if (passkeys.length && sessionAAL(session.access_token) !== 'aal2') { setStepUp(passkeys); setDbReady(false); setAuthChecked(true); return }
+        setStepUp(null)
+      } catch (error) {
+        if (generation !== loadGeneration) return
+        setLoadError(`Could not check your passkey: ${error.message}`)
+        setDbReady(false); setAuthChecked(true)
+        return
+      }
       try {
         const dbData = await loadUserData(session.user.id)
         if (generation !== loadGeneration) return
@@ -401,6 +417,12 @@ export default function Home() {
   const handleSignOut = async () => {
     if (saveStatus !== 'saved' && !window.confirm('Changes are still saving. Sign out anyway?')) return
     if (pibase) await signOutNow()
+  }
+
+  if (stepUp) {
+    return <main style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: C.bg }}>
+      <PasskeyStepUp passkeys={stepUp} cancelLabel="Sign out" onCancel={() => signOutNow()} onDone={() => window.location.reload()} />
+    </main>
   }
 
   if (!dbReady) {

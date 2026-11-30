@@ -1,6 +1,5 @@
-import { requireUser } from '../../lib/api-auth'
+import { needsStepUp, requireUser } from '../../lib/api-auth'
 import { decryptText, encryptText, vaultReady } from '../../lib/vault'
-import { lockedOut } from '../../lib/passkeys'
 
 // Studio only: encrypts a password before it is saved on a checklist step, and
 // decrypts it again when you tap Show or Copy. The plain text is never stored
@@ -15,7 +14,7 @@ export default async function handler(req, res) {
   try {
     if (action === 'encrypt') return res.status(200).json({ cipher: encryptText(auth.user.id, req.body?.text) })
     if (action === 'decrypt') {
-      if (await lockedOut(auth.db, auth.user.id, req)) return res.status(423).json({ error: 'Unlock with your passkey first', code: 'locked' })
+      if (needsStepUp(auth)) return res.status(423).json({ error: 'Confirm with your passkey first', code: 'locked' })
       return res.status(200).json({ text: decryptText(auth.user.id, req.body?.cipher) })
     }
   } catch (error) {
