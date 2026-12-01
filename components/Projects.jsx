@@ -207,7 +207,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
               onChange={next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))}
               onStart={() => { setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: newChecklist() } : c) })); toast('Checklist started') }} />
               <ClientFiles client={liveClient} toast={toast} />
-              {Array.isArray(liveClient.checklist) && <HandoverExport client={liveClient} checklist={liveClient.checklist} toast={toast} />}</>}
+              {Array.isArray(liveClient.checklist) && <HandoverExport client={liveClient} checklist={liveClient.checklist} invoices={clientInvoices} toast={toast} />}</>}
 
             {leftTab === 'activity' && (
               <div>

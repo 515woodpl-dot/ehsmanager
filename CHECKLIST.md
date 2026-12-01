@@ -7,6 +7,12 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-01 — Handover includes invoices (v2.13.1)
+
+- [x] The client handover now has a "Your invoices" section: number, date, amount, amount paid,
+      status and a "View" link to each invoice page (payments, pay a balance, print), plus
+      total billed / paid / balance. On by default ("Include your invoices").
+
 ## 2026-12-01 — Client handover export (v2.13.0)
 
 - [x] Project → Checklist tab → "Handover for the client" → Export: one self-contained file for the

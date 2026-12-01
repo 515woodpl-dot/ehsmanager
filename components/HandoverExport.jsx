@@ -10,11 +10,12 @@ const FILE_BUDGET = 40 * 1024 * 1024 // copies of saved files are put inside the
 
 const toDataUrl = blob => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(r.error); r.readAsDataURL(blob) })
 
-export function HandoverExport({ client, checklist, toast }) {
+export function HandoverExport({ client, checklist, invoices = [], toast }) {
   const [open, setOpen] = useState(false)
   const [includePasswords, setIncludePasswords] = useState(true)
   const [includeFiles, setIncludeFiles] = useState(true)
   const [includeSkipped, setIncludeSkipped] = useState(false)
+  const [includeInvoices, setIncludeInvoices] = useState(true)
   const [busy, setBusy] = useState('')
   const hasPasswords = (checklist || []).some(item => item.login?.pw && (includeSkipped || !item.skip))
 
@@ -44,7 +45,16 @@ export function HandoverExport({ client, checklist, toast }) {
         } catch {}
       }
     }
-    return buildHandoverHtml({ client, checklist, options: { includeSkipped, includePasswords, passwords, files } })
+    let invoiceRows = []
+    if (includeInvoices && invoices.length) {
+      setBusy('Adding invoices…')
+      invoiceRows = await Promise.all([...invoices].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).map(async inv => {
+        let url = null
+        try { url = (await authedJson('/api/invoice-link', { invoiceId: inv.id })).url } catch {}
+        return { number: inv.number, note: inv.note, createdAt: inv.createdAt, amount: inv.amount, paid: inv.paid, status: inv.status, paidAt: inv.paidAt, url }
+      }))
+    }
+    return buildHandoverHtml({ client, checklist, options: { includeSkipped, includePasswords, passwords, files, invoices: invoiceRows } })
   }
 
   const run = async mode => {
@@ -82,13 +92,14 @@ export function HandoverExport({ client, checklist, toast }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 14, fontWeight: 600 }}>Handover for the client</div>
-          <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.4 }}>One file with the checklist, notes, their logins and documents, so they have their own access.</div>
+          <div style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.4 }}>One file with the checklist, notes, their logins, invoices and documents, so they have their own access.</div>
         </div>
         {!open && <button type="button" style={T.btn} onClick={() => setOpen(true)}>Export</button>}
       </div>
       {open && (
         <div style={{ marginTop: 10 }}>
           {check(includePasswords, setIncludePasswords, 'Include passwords', hasPasswords ? 'Needs your passkey. The file then holds them in plain text: send it privately (not plain email) and ask the client to change them.' : 'No saved passwords on this checklist.')}
+          {check(includeInvoices, setIncludeInvoices, 'Include your invoices', invoices.length ? `${invoices.length} invoice${invoices.length === 1 ? '' : 's'}: amounts, payments and a link to each invoice page.` : 'No invoices for this client yet.')}
           {check(includeFiles, setIncludeFiles, 'Include copies of saved documents', 'Invoices and receipts are put inside the file so the client can save them.')}
           {check(includeSkipped, setIncludeSkipped, 'Include steps marked "Not needed"')}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
