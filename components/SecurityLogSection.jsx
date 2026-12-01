@@ -3,6 +3,7 @@ import { T, C } from '../lib/tokens'
 import { authedJson } from '../lib/authedFetch'
 
 const LABELS = {
+  handover_exported: 'Client handover exported (with passwords)', handover_blocked: 'Client handover refused (no passkey)',
   password_revealed: 'Saved password shown or copied', password_reveal_blocked: 'Saved password refused (no passkey)',
   file_opened: 'Client file opened', file_deleted: 'Client file deleted', file_access_blocked: 'Client file refused (no passkey)',
   files_deleted_with_project: 'Files deleted with a project', password_check_failed: 'Wrong account password entered',
@@ -11,7 +12,7 @@ const LABELS = {
   passkey_only_data_on: 'Studio data switched to passkey-only', passkey_only_data_off: 'Passkey-only data switched off',
 }
 const when = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-const describe = d => [d?.client, d?.file, d?.item, d?.name, d?.count ? `${d.count} files` : ''].filter(Boolean).join(' · ')
+const describe = d => [d?.client, d?.file, d?.item, d?.name, d?.count ? `${d.count} files` : '', d?.passwords ? `${d.passwords} passwords` : ''].filter(Boolean).join(' · ')
 const device = ua => !ua ? '' : /iphone|ipad/i.test(ua) ? 'iPhone/iPad' : /android/i.test(ua) ? 'Android' : /mac os/i.test(ua) ? 'Mac' : /windows/i.test(ua) ? 'Windows' : 'Browser'
 
 // Settings card: the newest security events and sign-ins, newest first.

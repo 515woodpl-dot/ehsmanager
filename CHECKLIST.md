@@ -7,6 +7,18 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-01 — Client handover export (v2.13.0)
+
+- [x] Project → Checklist tab → "Handover for the client" → Export: one self-contained file for the
+      client with the checklist (status, dates, notes), their saved logins and their saved documents.
+- [x] Options: include passwords (needs the passkey; all decrypted in one server call, logged as
+      "Client handover exported"), include copies of saved documents (embedded, up to 40 MB),
+      include "Not needed" steps.
+- [x] "Download file" (HTML that opens in any browser, with its own Print/PDF button) or
+      "Print / save as PDF" straight away (documents are listed, not embedded).
+- [ ] The file holds passwords in plain text when that option is on: send it privately
+      (AirDrop, shared folder, in person), not by plain email; the client should change them.
+
 ## 2026-11-30 — Faster passkey sign-in (v2.12.3)
 
 - [x] The passkey step now appears right on the login page after the password (no page switch first).

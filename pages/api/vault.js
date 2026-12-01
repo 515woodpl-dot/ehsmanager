@@ -24,6 +24,23 @@ export default async function handler(req, res) {
       await logSecurityEvent(auth, req, 'password_revealed', context ? { item: context } : {})
       return res.status(200).json({ text })
     }
+    // Handover for a client: every saved password on one checklist at once (passkey needed).
+    if (action === 'decryptMany') {
+      const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 200) : []
+      const context = String(req.body?.context || '').slice(0, 120)
+      if (needsStepUp(auth)) {
+        await logSecurityEvent(auth, req, 'handover_blocked', context ? { item: context } : {})
+        return res.status(423).json({ error: 'Confirm with your passkey first', code: 'locked' })
+      }
+      const texts = {}
+      for (const item of items) {
+        const id = String(item?.id || '').slice(0, 80)
+        if (!id) continue
+        try { texts[id] = decryptText(auth.user.id, item.cipher) } catch { texts[id] = null }
+      }
+      await logSecurityEvent(auth, req, 'handover_exported', { ...(context ? { item: context } : {}), passwords: Object.values(texts).filter(t => t !== null).length })
+      return res.status(200).json({ texts })
+    }
   } catch (error) {
     return res.status(400).json({ error: action === 'decrypt' ? 'That password could not be read. Save it again.' : (error.message || 'Could not save that') })
   }

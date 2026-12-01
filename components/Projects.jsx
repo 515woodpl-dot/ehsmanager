@@ -7,6 +7,7 @@ import { InvoiceModal } from './InvoiceModals'
 import { ShareLinksModal } from './ServiceLinks'
 import { Checklist } from './Checklist'
 import { ClientFiles } from './ClientFiles'
+import { HandoverExport } from './HandoverExport'
 import { authedJson } from '../lib/authedFetch'
 import { checklistProgress, newChecklist, templateItems } from '../lib/checklist'
 import { invoiceLabel } from '../lib/invoices'
@@ -205,7 +206,8 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
             {leftTab === 'checklist' && <><Checklist items={liveClient.checklist} template={templateItems('web')} toast={toast} contextLabel={liveClient.name}
               onChange={next => setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: next } : c) }))}
               onStart={() => { setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, checklist: newChecklist() } : c) })); toast('Checklist started') }} />
-              <ClientFiles client={liveClient} toast={toast} /></>}
+              <ClientFiles client={liveClient} toast={toast} />
+              {Array.isArray(liveClient.checklist) && <HandoverExport client={liveClient} checklist={liveClient.checklist} toast={toast} />}</>}
 
             {leftTab === 'activity' && (
               <div>
