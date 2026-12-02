@@ -27,6 +27,8 @@ every round of changes, and keep the "Open / follow-ups" list current.
       "Hi Jane, your payment of $X is due on …", accent buttons, font, background), every email
       (cover photo header, accent buttons, font), booking pages (cover header, accent for
       selected day/time and Book button, font, background).
+- [x] v2.18.2: without a logo, pages and emails show the business name (the fallback logo
+      address on 515studio.net returns 404 and showed a broken image).
 - [x] v2.18.1: Contacts load in pages of 1,000 (PiBase refuses larger requests; the first
       version asked for 5,000 and showed an empty list).
 - [ ] Follow-up: the main data load (lib/db.js loadUserData) asks without paging; PiBase caps a
