@@ -15,9 +15,9 @@ Same features as 515 v2.18.1:
       Applied to invoice/quote/questionnaire/chat pages, all emails and the booking pages.
 - [x] All saved branding fields now load in Settings (booking welcome text and social links
       could be cleared by saving the profile).
-- [ ] **Needs `pibase-migration-018-contacts.sql` on p_2870c72e** (until then the Contacts page
-      shows a "needs a one-time database update" note; nothing else depends on it). Then import
-      the Pixieset export (191 contacts).
+- [x] `pibase-migration-018-contacts.sql` applied to p_2870c72e (2026-12-02); existing projects'
+      people added. Pixieset export imported into hello@ (190 new + 1 already there = 191:
+      183 clients, 2 leads, 9 other incl. the project ones). The admin@ account has its own 3.
 
 ## 2026-12-02 — Audit fixes shared with 515 (v2.5.0)
 
