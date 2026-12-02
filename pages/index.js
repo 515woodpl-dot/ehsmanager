@@ -13,6 +13,7 @@ import { assignInvoiceNumbers, hasInvoiceNumber, invoiceLabel } from '../lib/inv
 import { Toast, askConfirm } from '../components/UI'
 import Projects, { CardModalExport as CardModal } from '../components/Projects'
 import Clients from '../components/Clients'
+import Contacts from '../components/Contacts'
 import ContactFormSettings from '../components/ContactForm'
 import Proposals from '../components/Proposals'
 import Finances from '../components/Finances'
@@ -23,7 +24,7 @@ import { SessionTypes, Sessions, Discounts } from '../components/BookingAdmin'
 
 const todayLabel = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 const VIEW_STORAGE_KEY = 'ehs-studio-active-view'
-const VALID_VIEWS = new Set(['dashboard', 'analytics', 'finances', 'projects', 'clients', 'sessiontypes', 'sessions', 'calendar', 'discounts', 'invoices', 'contracts', 'proposals', 'myapps', 'inbox', 'contactform', 'settings'])
+const VALID_VIEWS = new Set(['dashboard', 'analytics', 'finances', 'projects', 'clients', 'contacts', 'sessiontypes', 'sessions', 'calendar', 'discounts', 'invoices', 'contracts', 'proposals', 'myapps', 'inbox', 'contactform', 'settings'])
 
 function getInitialView() {
   if (typeof window === 'undefined') return 'dashboard'
@@ -92,6 +93,7 @@ function Sidebar({ active, setActive, unread, open, onClose, user, onSignOut }) 
     { id: 'finances', label: 'Finances' },
     { id: 'projects', label: 'Projects' },
     { id: 'clients', label: 'Clients' },
+    { id: 'contacts', label: 'Contacts' },
   ]
   const nav2 = [
     { id: 'proposals', label: 'Proposals' },
@@ -462,6 +464,7 @@ export default function Home() {
     finances: <Finances {...props} />,
     projects: <Projects {...props} />,
     clients: <Clients {...props} sessionTypes={data.sessionTypes} />,
+    contacts: <Contacts {...props} />,
     sessiontypes: <SessionTypes {...props} />,
     sessions: <Sessions {...props} />,
     calendar: <Calendar {...props} openClientCard={c => setCalendarCardModal(c)} />,

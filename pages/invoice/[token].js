@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createServiceClient } from '../../lib/pibase'
 import { getStripe, loadStudioConfig } from '../../lib/studioConfig'
-import { logoUrl } from '../../lib/email'
+import { logoUrl, publicTheme } from '../../lib/email'
 import { verifyInvoiceToken } from '../../lib/signingTokens'
 import { invoiceFromRow, payableOptions, paymentSchedule } from '../../lib/invoices'
 import PublicDocument, { LineItemsTable, fmt$, fmtDate, summariseLineItems } from '../../components/PublicDocument'
@@ -10,7 +10,7 @@ const STATUS = { paid: 'Paid in full', partial: 'Partially paid', unpaid: 'Await
 
 // The client sees what is due now (e.g. the deposit) first. The full
 // balance is only offered when the studio allows paying in full.
-export default function InvoicePage({ token, invoice, businessName, logo, schedule, options, canPayOnline, justPaid }) {
+export default function InvoicePage({ token, invoice, businessName, logo, theme, hero, schedule, options, canPayOnline, justPaid }) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const dueNow = options[0] || null
@@ -26,7 +26,7 @@ export default function InvoicePage({ token, invoice, businessName, logo, schedu
   }
 
   return (
-    <PublicDocument pageTitle={`Invoice ${invoice.number} · ${businessName}`} eyebrow={businessName} logo={logo} title={`Invoice ${invoice.number}`}
+    <PublicDocument pageTitle={`Invoice ${invoice.number} · ${businessName}`} eyebrow={businessName} logo={logo} theme={theme} hero={hero} title={`Invoice ${invoice.number}`}
       statusLabel={STATUS[invoice.status] || invoice.status} tone={invoice.status === 'paid' ? 'done' : 'open'}>
       {justPaid && <div className="inv-message success" style={{ marginTop: 0, marginBottom: 20 }}>Thank you! Your payment went through. It can take a minute to show here.</div>}
 
@@ -125,6 +125,13 @@ export async function getServerSideProps({ params, query, res }) {
       token: params.token,
       businessName: studio.branding.businessName,
       logo: logoUrl(studio),
+      theme: publicTheme(studio),
+      hero: (() => {
+        const due = payableOptions(invoice)[0]
+        const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        const when = due?.due ? ` on ${new Date(due.due + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : ''
+        return [`Hi ${(String(data.client_name || '').trim().split(/\s+/)[0] || 'there')},`, invoice.status === 'paid' ? 'Thank you, this invoice is paid in full.' : due ? `Your payment of ${money(due.amount)} is due${when}.` : '']
+      })(),
       schedule: paymentSchedule(invoice).map(({ id, label, amount, due, remaining, status }) => ({ id, label, amount, due, remaining, status })),
       options: payableOptions(invoice),
       canPayOnline: !!getStripe(studio),

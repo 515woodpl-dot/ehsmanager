@@ -4,6 +4,10 @@ import Link from 'next/link'
 import { durationLabel, money, publicBookingBase, safeImageUrl } from '../../lib/booking'
 import { ClockIcon, FacebookIcon, InstagramIcon, MailIcon, PriceIcon } from '../../components/BookingIcons'
 import s from '../../styles/Booking.module.css'
+import { googleFontHref } from '../../lib/theme'
+
+// Theme colours/fonts (Settings → Branding) as CSS variables for Booking.module.css.
+export const themeVars = theme => theme ? { '--accent': theme.accent, '--accent-text': theme.accentText, '--page-bg': theme.background, '--body-font': theme.bodyFont, '--heading-font': theme.headingFont } : {}
 
 const VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content'
 export const DEFAULT_STUDIO = { name: '515Studio', welcome: '', email: 'hello@515studio.net', instagram: '', facebook: '', logoUrl: '' }
@@ -29,20 +33,22 @@ export default function BookingLanding() {
       .finally(() => setLoading(false))
   }, [])
   const base = publicBookingBase()
-  return <div className={s.shell}>
+  const cover = studio.theme?.coverImage
+  return <div className={s.shell} style={themeVars(studio.theme)}>
     <Head>
       <title>{`Book a Meeting | ${studio.name}`}</title>
       <meta name="description" content={`Book a meeting with ${studio.name} about your website, marketing or SEO.`} />
       <meta name="viewport" content={VIEWPORT} />
       {studio.logoUrl && <link rel="icon" href={studio.logoUrl} />}
+      {studio.theme?.googleFont && <link rel="stylesheet" href={googleFontHref(studio.theme.googleFont)} />}
     </Head>
     <div className={s.wrap}>
       <div className={s.social}>
         {studio.facebook && <a href={studio.facebook} target="_blank" rel="noreferrer" aria-label="Facebook"><FacebookIcon /></a>}
         {studio.instagram && <a href={studio.instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><InstagramIcon /></a>}
       </div>
-      <header className={s.hero}>
-        {studio.logoUrl && <img className={s.logo} src={studio.logoUrl} alt={`${studio.name} logo`} />}
+      <header className={cover ? `${s.hero} ${s.heroCover}` : s.hero} style={cover ? { backgroundImage: `linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.38)), url(${JSON.stringify(cover)})` } : undefined}>
+        {(cover && studio.coverLogoUrl ? studio.coverLogoUrl : studio.logoUrl) && <img className={s.logo} src={cover && studio.coverLogoUrl ? studio.coverLogoUrl : studio.logoUrl} alt={`${studio.name} logo`} />}
         <h1 className={s.brandName}>{studio.name}</h1>
         {studio.welcome && <p className={s.welcome}>{studio.welcome}</p>}
         {studio.email && <a className={s.contact} href={`mailto:${studio.email}`}><MailIcon />{studio.email}</a>}

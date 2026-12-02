@@ -1,3 +1,4 @@
+import { BrandingTheme } from './BrandingTheme'
 import { useEffect, useRef, useState } from 'react'
 import { PasskeySection } from './PasskeySection'
 import { SecurityLogSection } from './SecurityLogSection'
@@ -352,6 +353,10 @@ export default function Settings({ toast = () => {} }) {
           <Field label="Facebook">{b('facebookUrl', { placeholder: 'https://facebook.com/…' })}</Field>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{saveButton('branding', { branding })}</div>
+      </Section>
+
+      <Section title="Branding" subtitle="Customize how your brand appears on your documents, emails and booking page.">
+        <BrandingTheme branding={branding} setBranding={setBranding} resizeLogo={resizeLogo} toast={toast} saveButton={saveButton('theme', { branding })} />
       </Section>
 
       <Section title="Email (Resend)" status={state.status.email} subtitle="Sends invoices, quotes, contracts, questionnaires, reminders and messages to your clients.">

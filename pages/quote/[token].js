@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { createServiceClient } from '../../lib/pibase'
 import { loadStudioConfig } from '../../lib/studioConfig'
-import { logoUrl } from '../../lib/email'
+import { logoUrl, publicTheme } from '../../lib/email'
 import { verifyQuoteToken } from '../../lib/signingTokens'
 import PublicDocument, { LineItemsTable, fmt$, fmtDate, summariseLineItems } from '../../components/PublicDocument'
 
-export default function QuotePage({ token, quote, businessName, logo }) {
+export default function QuotePage({ token, quote, businessName, logo, theme, hero }) {
   const [status, setStatus] = useState(quote.status)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +28,7 @@ export default function QuotePage({ token, quote, businessName, logo }) {
 
   const accepted = status === 'accepted'
   return (
-    <PublicDocument pageTitle={`Quote ${quote.number} · ${businessName}`} eyebrow={businessName} logo={logo} title={`Quote ${quote.number}`}
+    <PublicDocument pageTitle={`Quote ${quote.number} · ${businessName}`} eyebrow={businessName} logo={logo} theme={theme} hero={hero} title={`Quote ${quote.number}`}
       statusLabel={accepted ? 'Accepted' : expired ? 'Expired' : 'Awaiting your approval'} tone={accepted ? 'done' : expired ? 'muted' : 'open'}>
       <div className="inv-meta">
         <div><span>Prepared for</span><strong>{quote.client || '—'}</strong></div>
@@ -80,6 +80,8 @@ export async function getServerSideProps({ params, res }) {
       token: params.token,
       businessName: studio.branding.businessName,
       logo: logoUrl(studio),
+      theme: publicTheme(studio),
+      hero: [`Hi ${(String(data.client_name || '').trim().split(/\s+/)[0] || 'there')},`, 'Here is your quote. Review it and accept it below.'],
       quote: {
         number: data.line_items?.number || '', client: data.client_name || '',
         amount: Number(data.amount) || 0, status: data.status || 'pending',

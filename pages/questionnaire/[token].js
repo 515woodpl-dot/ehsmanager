@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { createServiceClient } from '../../lib/pibase'
 import { loadStudioConfig } from '../../lib/studioConfig'
-import { logoUrl } from '../../lib/email'
+import { logoUrl, publicTheme } from '../../lib/email'
 import { verifyQuestionnaireToken } from '../../lib/signingTokens'
 import PublicDocument from '../../components/PublicDocument'
 
-export default function QuestionnairePage({ token, questionnaire, businessName, logo }) {
+export default function QuestionnairePage({ token, questionnaire, businessName, logo, theme, hero }) {
   const [answers, setAnswers] = useState({})
   const [done, setDone] = useState(questionnaire.status === 'completed')
   const [busy, setBusy] = useState(false)
@@ -28,7 +28,7 @@ export default function QuestionnairePage({ token, questionnaire, businessName, 
   }
 
   return (
-    <PublicDocument pageTitle={`${questionnaire.title} · ${businessName}`} eyebrow={businessName} logo={logo} title={questionnaire.title}
+    <PublicDocument pageTitle={`${questionnaire.title} · ${businessName}`} eyebrow={businessName} logo={logo} theme={theme} hero={hero} title={questionnaire.title}
       statusLabel={done ? 'Submitted' : 'Awaiting your answers'} tone={done ? 'done' : 'open'}>
       {done ? (
         <div className="inv-message success">Thank you, {questionnaire.client || 'your answers were received'}! {businessName} has your answers.</div>
@@ -75,6 +75,8 @@ export async function getServerSideProps({ params, res }) {
       token: params.token,
       businessName: studio.branding.businessName,
       logo: logoUrl(studio),
+      theme: publicTheme(studio),
+      hero: [`Hi ${(String(data.client_name || '').trim().split(/\s+/)[0] || 'there')},`, 'A few questions so we can prepare everything for you.'],
       questionnaire: {
         title: details.title || 'Questionnaire',
         client: (data.client_name || '').split(/\s+/)[0],

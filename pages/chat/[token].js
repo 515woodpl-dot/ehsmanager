@@ -62,7 +62,7 @@ export default function ChatPage({ token }) {
 
   const business = chat?.businessName || 'Your studio'
   return (
-    <PublicDocument pageTitle={`Messages · ${business}`} eyebrow={business} title={chat ? `Hi ${chat.clientName || 'there'}` : 'Messages'} logo={chat?.logo}>
+    <PublicDocument pageTitle={`Messages · ${business}`} eyebrow={business} title={chat ? `Hi ${chat.clientName || 'there'}` : 'Messages'} logo={chat?.logo} theme={chat?.theme}>
       <div className="chat-thread">
         {!chat && !error && <p className="chat-empty">Loading…</p>}
         {chat && chat.messages.length === 0 && <p className="chat-empty">Send {business} a message below.</p>}
@@ -85,7 +85,7 @@ export default function ChatPage({ token }) {
         .chat-empty { color: #7F7E7C; font-size: 14px; text-align: center; margin: 40px 0; }
         .chat-bubble { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
         .chat-bubble small { display: block; margin-top: 4px; font-size: 11px; opacity: .6; }
-        .chat-bubble.mine { align-self: flex-end; background: #111110; color: #fff; border-bottom-right-radius: 4px; }
+        .chat-bubble.mine { align-self: flex-end; background: ${chat?.theme?.accent || "#111110"}; color: ${chat?.theme?.accentText || "#fff"}; border-bottom-right-radius: 4px; }
         .chat-bubble.theirs { align-self: flex-start; background: #F1F1EF; color: #111110; border-bottom-left-radius: 4px; }
         .chat-form textarea { width: 100%; border: 1px solid #DDDCDA; border-radius: 10px; font: inherit; font-size: 16px; padding: 12px 14px; resize: vertical; margin-top: 12px; }
         .chat-form .inv-button { margin-top: 10px; }

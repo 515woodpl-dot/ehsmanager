@@ -1,4 +1,5 @@
 import Head from 'next/head'
+import { googleFontHref } from '../lib/theme'
 
 export const fmt$ = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const fmtDate = iso => { if (!iso) return '—'; const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) }
@@ -38,19 +39,31 @@ export function LineItemsTable({ items }) {
 
 // Page shell + styles shared by the client-facing invoice, quote and
 // questionnaire pages. `tone` is 'open' | 'done' | 'muted'.
-export default function PublicDocument({ pageTitle, eyebrow, title, statusLabel, tone = 'open', logo = '', children }) {
+// theme (lib/email publicTheme): colours, font and the cover photo header.
+// hero: lines shown on the cover photo, e.g. ['Hi Jane,', 'Your payment of $500.00 is due on May 2, 2026.'].
+export default function PublicDocument({ pageTitle, eyebrow, title, statusLabel, tone = 'open', logo = '', theme = null, hero = [], children }) {
+  const t = theme || {}
+  const accent = t.accent || '#111110', accentText = t.accentText || '#fff'
+  const cover = t.coverImage || ''
   return (
     <>
       <Head>
         <title>{pageTitle}</title>
+        {t.googleFont && <link rel="stylesheet" href={googleFontHref(t.googleFont)} />}
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
         <meta name="robots" content="noindex" />
       </Head>
-      <main className="inv-page">
+      {cover && (
+        <header className="inv-hero" style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.38)), url(${JSON.stringify(cover)})` }}>
+          {t.coverLogo || logo ? <img className="inv-hero-logo" src={t.coverLogo || logo} alt={eyebrow} /> : <div className="inv-hero-name">{eyebrow}</div>}
+          {hero.filter(Boolean).map((line, i) => <p key={i} className={i === 0 ? 'inv-hero-hi' : ''}>{line}</p>)}
+        </header>
+      )}
+      <main className={`inv-page${cover ? ' has-hero' : ''}`}>
         <section className="inv-card">
           <div className="inv-top">
             <div>
-              {logo ? <img className="inv-logo" src={logo} alt={eyebrow} /> : <p className="inv-eyebrow">{eyebrow}</p>}
+              {cover ? <p className="inv-eyebrow">{eyebrow}</p> : logo ? <img className="inv-logo" src={logo} alt={eyebrow} /> : <p className="inv-eyebrow">{eyebrow}</p>}
               <h1>{title}</h1>
             </div>
             {statusLabel && <span className={`inv-status inv-status-${tone}`}>{statusLabel}</span>}
@@ -59,14 +72,20 @@ export default function PublicDocument({ pageTitle, eyebrow, title, statusLabel,
         </section>
       </main>
       <style jsx global>{`
-        body { background: #FAFAF9; color: #111110; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; }
+        body { background: ${t.background && t.background.toUpperCase() !== '#FFFFFF' ? t.background : '#FAFAF9'}; color: #111110; font-family: ${t.bodyFont || "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"}; margin: 0; }
+        .inv-hero { background-color: #3a3a38; background-size: cover; background-position: center; color: #fff; text-align: center; padding: 40px 20px 110px; }
+        .inv-hero-logo { display: block; margin: 0 auto 14px; max-height: 84px; max-width: 220px; }
+        .inv-hero-name { font-family: ${t.headingFont || 'Georgia, serif'}; font-size: 26px; margin-bottom: 12px; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+        .inv-hero p { margin: 4px auto 0; max-width: 520px; font-size: 15px; line-height: 1.5; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+        .inv-hero .inv-hero-hi { font-weight: 600; font-size: 16px; }
+        .inv-page.has-hero { margin-top: -80px; padding-top: 0; }
         * { box-sizing: border-box; }
         .inv-page { min-height: 100vh; padding: 48px 20px 72px; display: grid; justify-items: center; }
         .inv-card { width: min(820px, 100%); background: #fff; border: 1px solid #EAEAEA; border-radius: 16px; padding: 32px; box-shadow: 0 8px 30px rgba(0,0,0,0.04); }
         .inv-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
         .inv-logo { display: block; max-height: 56px; max-width: 200px; margin-bottom: 12px; }
         .inv-eyebrow { color: #7F7E7C; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; }
-        .inv-card h1 { font-family: Georgia, serif; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 400; margin: 0; }
+        .inv-card h1 { font-family: ${t.headingFont || 'Georgia, serif'}; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 400; margin: 0; }
         .inv-status { border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; }
         .inv-status-open { background: #FFF1DC; color: #8A5300; }
         .inv-status-done { background: #EAF4EE; color: #1A6B3C; }
@@ -84,7 +103,7 @@ export default function PublicDocument({ pageTitle, eyebrow, title, statusLabel,
         .inv-totals .inv-total { border-top: 1px solid #EAEAEA; color: #111110; font-weight: 600; font-size: 16px; }
         .inv-notes { margin-top: 24px; padding: 14px 16px; border: 1px solid #EAEAEA; border-radius: 10px; }
         .inv-notes p { margin: 6px 0 0; white-space: pre-wrap; font-size: 14px; }
-        .inv-button { margin-top: 24px; width: 100%; border: 1px solid #111110; border-radius: 10px; background: #111110; color: #fff; font: inherit; font-weight: 600; min-height: 48px; cursor: pointer; display: grid; place-items: center; text-decoration: none; }
+        .inv-button { margin-top: 24px; width: 100%; border: 1px solid ${accent}; border-radius: 10px; background: ${accent}; color: ${accentText}; letter-spacing: ${t.accent ? '.06em' : 'normal'}; font: inherit; font-weight: 600; min-height: 48px; cursor: pointer; display: grid; place-items: center; text-decoration: none; }
         .inv-button.secondary { background: #fff; color: #111110; border-color: #DDDCDA; }
         .inv-button:disabled { opacity: .6; }
         .inv-message { margin-top: 20px; padding: 14px 16px; border-radius: 10px; font-size: 14px; }
@@ -95,8 +114,8 @@ export default function PublicDocument({ pageTitle, eyebrow, title, statusLabel,
         .inv-field input, .inv-field textarea { border: 1px solid #DDDCDA; border-radius: 10px; font: inherit; font-size: 16px; padding: 12px 14px; width: 100%; color: #111110; }
         .inv-yesno { display: flex; gap: 10px; }
         .inv-yesno label { display: flex; align-items: center; gap: 6px; border: 1px solid #DDDCDA; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
-        @media (max-width: 600px) { .inv-page { padding: 16px 12px 40px; } .inv-card { padding: 20px 16px; border-radius: 12px; } .inv-meta { grid-template-columns: 1fr; } }
-        @media print { body { background: #fff; } .inv-page { padding: 0; } .inv-card { border: 0; box-shadow: none; } .inv-button { display: none; } }
+        @media (max-width: 600px) { .inv-hero { padding: 28px 16px 90px; } .inv-page.has-hero { margin-top: -70px; } .inv-page { padding: 16px 12px 40px; } .inv-card { padding: 20px 16px; border-radius: 12px; } .inv-meta { grid-template-columns: 1fr; } }
+        @media print { .inv-hero { display: none; } .inv-page.has-hero { margin-top: 0; } body { background: #fff; } .inv-page { padding: 0; } .inv-card { border: 0; box-shadow: none; } .inv-button { display: none; } }
       `}</style>
     </>
   )

@@ -7,6 +7,29 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Contacts and Branding theme (v2.18.0)
+
+- [x] **Contacts** (menu → Contacts): everyone the studio deals with, separate from projects.
+      Tabs All / Clients / Leads / Other with counts, search (name, email, phone, notes), sort by
+      name or date, New Contact, edit (name, company, email, phone, address, notes), Email / Call /
+      Create project / Delete, the person's projects. Phone-friendly list on small screens.
+- [x] Actions → Import CSV (Pixieset export columns or any CSV with a header row; matches on
+      email, adds new people, only fills empty fields of existing ones) and Export CSV (Pixieset
+      columns, current tab).
+- [x] Every project's person is added to Contacts automatically, however the project is created
+      (app, contact form, booking): database trigger. Lead while the project is an inquiry,
+      client after. Existing projects were added when the migration ran.
+- [x] `pibase-migration-018-contacts.sql` (applied). Migration 015 (passkey-only) covers contacts.
+- [x] **Settings → Branding**: color theme (background + accent, presets), font theme (Sans serif,
+      Serif, Elegant, Modern), cover logo (light logo for photos), default cover image (upload
+      photos, pick one, or none), live preview: Documents / Email / Booking Site.
+- [x] Applied to: invoice, quote, questionnaire and chat pages (cover photo header with logo and
+      "Hi Jane, your payment of $X is due on …", accent buttons, font, background), every email
+      (cover photo header, accent buttons, font), booking pages (cover header, accent for
+      selected day/time and Book button, font, background).
+- [x] Fixed: saved booking welcome text and Instagram/Facebook links were not loaded into
+      Settings, so saving the profile could clear them (all branding fields now load).
+
 ## 2026-12-02 — "New version" bar on the desktop app (v2.17.1)
 
 - [x] The installed app (Mac/Windows desktop and phone) now notices a new release: it asks

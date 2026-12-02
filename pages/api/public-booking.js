@@ -1,3 +1,4 @@
+import { themeOf } from '../../lib/theme'
 import { clientIp, overLimit } from '../../lib/rateLimit'
 import { createServiceClient } from '../../lib/pibase'
 import { notifyStudio } from '../../lib/push'
@@ -19,6 +20,8 @@ const publicStudio = (branding, ownerId) => {
     email: b.studioEmail || 'hello@515studio.net',
     instagram: social(b.instagramUrl), facebook: social(b.facebookUrl),
     logoUrl: /^data:image\//.test(b.logo || '') ? `/api/logo/${ownerId}` : '',
+    coverLogoUrl: /^data:image\//.test(b.coverLogo || '') ? `/api/logo/${ownerId}?kind=cover` : '',
+    theme: themeOf(b), // colours, font and cover photo (Settings → Branding)
   }
 }
 const clean = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) : ''
