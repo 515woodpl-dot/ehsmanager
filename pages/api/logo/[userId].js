@@ -8,7 +8,9 @@ export default async function handler(req, res) {
   const db = createServiceClient()
   if (!db) return res.status(404).end()
   const { data } = await db.from('studio_settings').select('branding').eq('user_id', userId).maybeSingle()
-  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(data?.branding?.logo || '')
+  // ?kind=cover: the light logo for cover photos and dark backgrounds (Settings → Branding).
+  const source = req.query.kind === 'cover' ? data?.branding?.coverLogo : data?.branding?.logo
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(source || '')
   if (!match) return res.status(404).end()
   res.setHeader('Content-Type', match[1])
   res.setHeader('Cache-Control', 'public, max-age=86400')

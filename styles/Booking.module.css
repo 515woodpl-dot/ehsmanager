@@ -1,5 +1,5 @@
 /* Public booking pages: clean, photo-first layout (like the old Pixieset page). */
-.shell { min-height: 100vh; min-height: 100dvh; background: #fff; color: #1d1d1b; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+.shell { min-height: 100vh; min-height: 100dvh; background: var(--page-bg, #fff); color: #1d1d1b; font-family: var(--body-font, 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif); }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 
 /* Header */
@@ -8,7 +8,7 @@
 .social a:hover { color: #1d1d1b; }
 .hero { text-align: center; padding: 26px 0 56px; }
 .logo { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 26px; }
-.brandName { font-size: clamp(22px, 3vw, 30px); font-weight: 600; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 26px; }
+.brandName { font-family: var(--heading-font, inherit); font-size: clamp(22px, 3vw, 30px); font-weight: 600; letter-spacing: .22em; text-transform: uppercase; margin: 0 0 26px; }
 .welcome { max-width: 840px; margin: 0 auto; font-size: 17px; line-height: 1.85; color: #2b2b29; white-space: pre-line; }
 .contact { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; color: #1d1d1b; text-decoration: none; font-size: 16px; }
 .contact svg { color: #6b6b68; }
@@ -55,11 +55,11 @@
 .day { aspect-ratio: 1; border: 0; border-radius: 50%; background: #f4f2ef; color: #1d1d1b; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
 .day:disabled { background: none; color: #c9c9c5; font-weight: 400; cursor: default; }
 .day:not(:disabled):hover { background: #e9e5e0; }
-.dayActive, .dayActive:not(:disabled):hover { background: #1d1d1b; color: #fff; }
+.dayActive, .dayActive:not(:disabled):hover { background: var(--accent, #1d1d1b); color: var(--accent-text, #fff); }
 .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .slot { padding: 11px 4px; border: 1px solid #dcdcd8; background: #fff; font: inherit; font-size: 14px; cursor: pointer; color: #1d1d1b; }
 .slot:hover { border-color: #1d1d1b; }
-.slotActive, .slotActive:hover { background: #1d1d1b; border-color: #1d1d1b; color: #fff; }
+.slotActive, .slotActive:hover { background: var(--accent, #1d1d1b); border-color: var(--accent, #1d1d1b); color: var(--accent-text, #fff); }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #4a4a47; }
 .field input { height: 46px; border: 1px solid #d9d9d5; padding: 0 12px; font: inherit; font-size: 16px; color: #1d1d1b; background: #fff; width: 100%; box-sizing: border-box; border-radius: 0; }
@@ -72,10 +72,10 @@
 .priceTotal { display: flex; justify-content: space-between; border-top: 1px solid #e8e8e5; padding-top: 14px; margin-top: 14px; font-weight: 600; font-size: 17px; }
 .hint { font-size: 13px; color: #7a7a76; line-height: 1.6; margin: 8px 0 0; }
 .error { color: #a2342c; font-size: 14px; margin: 12px 0 0; }
-.submit { width: 100%; border: 0; background: #1d1d1b; color: #fff; height: 52px; font: inherit; font-weight: 600; font-size: 15px; letter-spacing: .04em; cursor: pointer; margin-top: 20px; }
+.submit { width: 100%; border: 0; background: var(--accent, #1d1d1b); color: var(--accent-text, #fff); height: 52px; font: inherit; font-weight: 600; font-size: 15px; letter-spacing: .04em; cursor: pointer; margin-top: 20px; }
 .submit:disabled { opacity: .35; cursor: not-allowed; }
 .success { max-width: 620px; margin: 70px auto 100px; text-align: center; }
-.successMark { width: 64px; height: 64px; border-radius: 50%; background: #1d1d1b; color: #fff; font-size: 30px; display: grid; place-items: center; margin: 0 auto 22px; }
+.successMark { width: 64px; height: 64px; border-radius: 50%; background: var(--accent, #1d1d1b); color: var(--accent-text, #fff); font-size: 30px; display: grid; place-items: center; margin: 0 auto 22px; }
 .success h1 { font-size: 34px; font-weight: 600; margin: 0 0 14px; }
 .success p { color: #4a4a47; line-height: 1.8; font-size: 16px; }
 .success a { color: #1d1d1b; }
@@ -98,3 +98,9 @@
   .detail { padding-top: 0; }
   .detailArt { margin: 0 -16px; }
 }
+
+/* Cover photo header (Settings → Branding) */
+.heroCover { position: relative; margin: 0 -20px 40px; padding: 56px 24px 60px; border-radius: 0 0 18px 18px; background-color: #3a3a38; background-size: cover; background-position: center; color: #fff; }
+.heroCover .logo { border-radius: 0; width: auto; height: auto; max-height: 104px; max-width: 240px; object-fit: contain; }
+.heroCover .brandName, .heroCover .welcome, .heroCover .contact { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+.heroCover .contact svg { color: #fff; }

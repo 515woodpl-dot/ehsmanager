@@ -4,7 +4,7 @@ import { createServiceClient } from '../../lib/pibase'
 import { verifyChatToken } from '../../lib/signingTokens'
 import { loadStudioConfig, appUrl } from '../../lib/studioConfig'
 import { appendToConversation, messageTime } from '../../lib/conversations'
-import { emailWrap, logoUrl, sendStudioEmail } from '../../lib/email'
+import { emailWrap, logoUrl, publicTheme, sendStudioEmail } from '../../lib/email'
 
 const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
@@ -34,6 +34,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       businessName: config.branding.businessName,
       logo: logoUrl(config),
+      theme: publicTheme(config),
       clientName: (chat.client.name || '').split(/\s+/)[0],
       messages: chat.thread.slice(-200).map(m => ({ id: m.id, mine: !m.out, text: m.text, time: m.time || '' })),
     })

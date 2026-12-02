@@ -6,7 +6,7 @@ import { pibase } from '../lib/pibase'
 // so phone photos of 5–10 MB become ~300 KB and load fast for clients. It
 // steps quality down if needed to stay under the server's 1 MB upload limit.
 const LIMIT = 950 * 1024
-async function resizeToJpeg(file, max = 1800) {
+export async function resizeToJpeg(file, max = 1800) {
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('That file is not a photo')); i.src = url })

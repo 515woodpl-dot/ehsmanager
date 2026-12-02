@@ -5,6 +5,20 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Contacts and Branding theme (v2.6.0)
+
+Same features as 515 v2.18.1:
+- [x] **Contacts** page (All / Clients / Leads / Other, search, New Contact, Import/Export CSV in
+      Pixieset's columns, Create project). Every project's person is added automatically.
+- [x] **Settings → Branding**: color theme (Magenta preset = Pixieset's #CB00C3), font theme,
+      cover logo, default cover image gallery, live preview (Documents / Email / Booking Site).
+      Applied to invoice/quote/questionnaire/chat pages, all emails and the booking pages.
+- [x] All saved branding fields now load in Settings (booking welcome text and social links
+      could be cleared by saving the profile).
+- [ ] **Needs `pibase-migration-018-contacts.sql` on p_2870c72e** (until then the Contacts page
+      shows a "needs a one-time database update" note; nothing else depends on it). Then import
+      the Pixieset export (191 contacts).
+
 ## 2026-12-02 — Audit fixes shared with 515 (v2.5.0)
 
 Same bugs as in 515 (external source audit), same fixes:

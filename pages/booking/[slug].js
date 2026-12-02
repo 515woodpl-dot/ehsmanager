@@ -6,6 +6,7 @@ import { DEFAULT_STUDIO, SessionMeta } from './index'
 import { money, safeImageUrl, todayInZone } from '../../lib/booking'
 import { PinIcon } from '../../components/BookingIcons'
 import s from '../../styles/Booking.module.css'
+import { themeVars } from './index'
 
 const VIEWPORT = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content'
 const addDays = (date, days) => new Date(Date.parse(date + 'T12:00:00Z') + days * 86400000).toISOString().slice(0, 10)
@@ -103,7 +104,7 @@ export default function BookingDetail() {
     } catch (e) { setError(e.message) } finally { setSending(false) }
   }
 
-  return <div className={s.shell}>
+  return <div className={s.shell} style={themeVars(studio.theme)}>
     <Head>
       <title>{sessionType ? `${sessionType.name} | ${studio.name}` : `Book a Session | ${studio.name}`}</title>
       <meta name="viewport" content={VIEWPORT} />
