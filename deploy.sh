@@ -44,7 +44,19 @@ main() {
   git reset --hard origin/main
 
   echo "📦 Installing dependencies..."
-  npm install --legacy-peer-deps || { echo "❌ npm install failed. The live site is unchanged."; exit 1; }
+  npm install --legacy-peer-deps --no-audit --no-fund || { echo "❌ npm install failed. The live site is unchanged."; exit 1; }
+  # Installed packages must be exactly the ones in the committed package-lock.json (what
+  # "npm ci" guarantees, without deleting node_modules under the running site). Only the
+  # app's own version number may differ.
+  if ! node -e '
+    const strip = lock => { const copy = JSON.parse(JSON.stringify(lock)); delete copy.version; if (copy.packages && copy.packages[""]) delete copy.packages[""].version; return JSON.stringify(copy) }
+    const committed = JSON.parse(require("child_process").execSync("git show HEAD:package-lock.json"))
+    process.exit(strip(committed) === strip(require("./package-lock.json")) ? 0 : 1)'; then
+    git checkout -- package-lock.json
+    echo "❌ package-lock.json does not match package.json. Run npm install locally, commit package-lock.json and push. The live site is unchanged."
+    exit 1
+  fi
+  git checkout -- package-lock.json 2>/dev/null || true
 
   echo "🔨 Building (the live site stays up meanwhile)..."
   rm -rf .next-build

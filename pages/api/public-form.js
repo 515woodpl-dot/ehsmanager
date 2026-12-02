@@ -1,3 +1,4 @@
+import { clientIp, overLimit } from '../../lib/rateLimit'
 import { createServiceClient } from '../../lib/pibase'
 import { notifyStudio } from '../../lib/push'
 import { emailWrap, sendStudioEmail } from '../../lib/email'
@@ -47,6 +48,18 @@ export default async function handler(req, res) {
       const { lead } = req.body || {}
       if (lead?.website) return res.status(200).json({ ok: true })
       if (!lead?.name || !lead?.email) return res.status(400).json({ error: 'Name and email required' })
+      // Anti-spam: 5 messages per visitor per hour, and at most 40 per studio per hour /
+      // 150 per day (each one creates a lead and sends emails).
+      if (overLimit('form-ip', clientIp(req), { limit: 5, windowMs: 3600000 })) return res.status(429).json({ error: 'Too many messages. Please try again later.' })
+      const since = ms => new Date(Date.now() - ms).toISOString()
+      const [{ count: lastHour }, { count: lastDay }] = await Promise.all([
+        db.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', studioId).gte('created_at', since(3600000)),
+        db.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', studioId).gte('created_at', since(86400000)),
+      ])
+      if ((lastHour || 0) >= 40 || (lastDay || 0) >= 150) {
+        console.error('[public-form] studio quota reached', { lastHour, lastDay })
+        return res.status(429).json({ error: 'We are receiving a lot of messages right now. Please try again later or email us directly.' })
+      }
 
       // Basic anti-abuse: cap field lengths
       const clean = s => typeof s === 'string' ? s.slice(0, 500).trim() : ''

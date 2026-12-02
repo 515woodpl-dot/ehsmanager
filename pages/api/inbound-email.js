@@ -3,14 +3,13 @@ import { notifyStudio } from '../../lib/push'
 import { createServiceClient } from '../../lib/pibase'
 import { clientIdFromReplyAddress, defaultStudioId, getResend, loadStudioConfig } from '../../lib/studioConfig'
 import { appendToConversation, messageTime, stripQuotedReply } from '../../lib/conversations'
+import { readRawBody } from '../../lib/rawBody'
 
 export const config = { api: { bodyParser: false } }
 
-async function getRawBody(req) {
-  const chunks = []
-  for await (const chunk of req) chunks.push(chunk)
-  return Buffer.concat(chunks).toString('utf8')
-}
+// Reply emails (text + html, attachments are not included in the webhook) stay
+// well under this; a bigger request is refused without being buffered.
+const getRawBody = async req => (await readRawBody(req, 5 * 1024 * 1024)).toString('utf8')
 
 const emailOf = value => (/<([^>]+)>/.exec(String(value || ''))?.[1] || String(value || '')).trim().toLowerCase()
 const htmlToText = html => String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d)>/gi, '\n').replace(/<[^>]+>/g, '')
@@ -27,7 +26,8 @@ export default async function handler(req, res) {
   const secret = config.secrets.resendWebhookSecret
   if (!secret) return res.status(503).json({ error: 'Add the Resend webhook signing secret in Settings' })
 
-  const raw = await getRawBody(req)
+  const raw = await getRawBody(req).catch(error => { if (error.status === 413) return null; throw error })
+  if (raw === null) return res.status(413).json({ error: 'Request too large' })
   let event
   try {
     event = new Resend(config.secrets.resendApiKey || 're_unused').webhooks.verify({

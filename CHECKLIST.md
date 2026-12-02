@@ -5,6 +5,25 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Audit fixes shared with 515 (v2.5.0) — NEEDS MIGRATION 017 BEFORE DEPLOY
+
+Same bugs as in 515 (external source audit), same fixes:
+- [x] Saves of invoices, contracts and messages are revision-checked (`rev`) and re-merged on
+      conflict, so an open tab can't wipe a Stripe payment, a Stripe refund, a signature or a
+      client reply recorded meanwhile.
+- [x] Stripe refund webhook answers 500 (Stripe retries) instead of 200 when it could not record.
+- [x] Simultaneous client replies can't overwrite each other (revision-checked append, retried).
+- [x] Refresh reads one change counter (`data_versions`) and reloads only when something changed.
+- [x] Booking window re-checked inside the booking transaction (`booking_window_ok`).
+- [x] Contact form and booking rate limits; webhook body size limits; media path tracing fix;
+      deploy.sh refuses packages that differ from package-lock.json.
+- [ ] **Apply before deploying this version** (the code needs the `rev` column):
+      `docker exec -i pibase-m0-postgres-1 psql -U postgres -d p_2870c72e -v ON_ERROR_STOP=1 < pibase-migration-017-safe-saves.sql`
+      then the same with `pibase-migration-017b-booking-window.sql`. Tested on a copy of this
+      database (valid booking accepted, out-of-hours refused).
+
+---
+
 ## 2026-11-30 — Server: app runs as a limited user (v2.4.2)
 
 - [x] `deploy.sh` restarts the app wherever it runs (root's PM2 before the move, the limited
