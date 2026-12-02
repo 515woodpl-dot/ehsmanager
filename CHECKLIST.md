@@ -5,6 +5,18 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Google Calendar (v2.7.0)
+
+Same as 515 v2.19.0:
+- [x] Settings → Google Calendar: setup steps, Client ID/secret (secret encrypted), Connect, Sync
+      now, Disconnect. Redirect URI: https://manager.elliesheartstrings.com/api/google/callback
+- [x] Sessions (app and public booking) go into Google Calendar and stay in step (moved,
+      cancelled, deleted); busy times in Google are hidden on the booking page.
+- [x] Server job every minute for both apps (`/etc/cron.d/ehs-google-sync`); `CRON_SECRET` added to
+      `/var/www/ehsmanager/.env.production.local`.
+- [ ] **Apply `pibase-migration-019-google-calendar.sql` to p_2870c72e before connecting Google**
+      (the sync stores which Google event belongs to which session there).
+
 ## 2026-12-02 — Contacts and Branding theme (v2.6.0)
 
 Same features as 515 v2.18.1:

@@ -1,3 +1,4 @@
+import { GoogleCalendarSection } from './GoogleCalendarSection'
 import { BrandingTheme } from './BrandingTheme'
 import { useEffect, useRef, useState } from 'react'
 import { T, C } from '../lib/tokens'
@@ -363,6 +364,7 @@ export default function Settings({ toast = () => {} }) {
       <NotificationsSection toast={toast} integrations={integrations} setIntegrations={setIntegrations} saveButton={saveButton} />
 
       <InstallSection toast={toast} />
+      <GoogleCalendarSection Section={Section} toast={toast} />
 
       <p style={{ fontSize: 12, color: C.faint, marginTop: 4 }}>Keys are encrypted on the server and never shown again after saving — only their last 4 characters.</p>
     </div>
