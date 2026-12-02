@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Head from 'next/head'
-import { canPromptInstall, initInstallPrompt, isIOS, isStandalone, promptInstall, subscribe } from '../lib/pwa'
+import { canPromptInstall, initInstallPrompt, isIOS, isStandalone, promptInstall, reloadApp, subscribe } from '../lib/pwa'
+import { APP_COMMIT } from '../lib/version'
 
 const DISMISS_KEY = 'ehs-install-dismissed-at'
 const DISMISS_DAYS = 30
@@ -11,10 +12,10 @@ export function AppHead() {
     <Head>
       <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
       <meta name="theme-color" content="#ffffff" />
-      <meta name="application-name" content="EHS Studio" />
+      <meta name="application-name" content="515Studio" />
       <meta name="mobile-web-app-capable" content="yes" />
       <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-title" content="EHS Studio" />
+      <meta name="apple-mobile-web-app-title" content="515Studio" />
       <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       <link rel="manifest" href="/api/manifest" />
       <link rel="icon" type="image/png" sizes="32x32" href="/api/app-icon/favicon-32.png" />
@@ -30,6 +31,7 @@ export function PwaManager() {
   const [iosHint, setIosHint] = useState(false)
   const [waiting, setWaiting] = useState(null)
   const [offline, setOffline] = useState(false)
+  const [newVersion, setNewVersion] = useState(null) // e.g. '2.17.0' once the server runs a newer build
 
   useEffect(() => {
     const dismissed = () => { try { return Date.now() - Number(localStorage.getItem(DISMISS_KEY) || 0) < DISMISS_DAYS * 864e5 } catch { return false } }
@@ -67,29 +69,51 @@ export function PwaManager() {
     return () => { unsubscribe(); window.removeEventListener('online', updateOnline); window.removeEventListener('offline', updateOnline) }
   }, [])
 
+  // New release check. A release usually doesn't change sw.js, so the service worker never
+  // reports it, and a desktop app window (Mac/Windows) can stay open for days. Ask the
+  // server which build it runs: every 5 minutes and whenever the window is focused again.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || APP_COMMIT === 'dev') return
+    let last = 0
+    const check = async () => {
+      if (Date.now() - last < 60000 || document.visibilityState !== 'visible') return
+      last = Date.now()
+      try {
+        const live = await (await fetch('/api/version', { cache: 'no-store' })).json()
+        if (live?.commit && live.commit !== 'dev' && live.commit !== APP_COMMIT) setNewVersion(live.version || 'new')
+      } catch {}
+    }
+    check()
+    const timer = setInterval(check, 5 * 60000)
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(timer); window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', check) }
+  }, [])
+
   const dismiss = () => { try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch {} setInstallable(false); setIosHint(false) }
 
   return (
     <>
       {offline && <div className="pwa-offline" role="status">You're offline. Changes will save when you reconnect.</div>}
-      {waiting && (
+      {(waiting || newVersion) && (
         <div className="pwa-bar" role="status">
-          <span>A new version of EHS Studio is ready.</span>
-          <button className="pwa-primary" onClick={() => waiting.postMessage('SKIP_WAITING')}>Reload</button>
+          <span>A new version of 515Studio{newVersion && newVersion !== 'new' ? ` (v${newVersion})` : ''} is ready.</span>
+          <button onClick={() => { setNewVersion(null); setWaiting(null) }}>Later</button>
+          <button className="pwa-primary" onClick={() => waiting ? waiting.postMessage('SKIP_WAITING') : reloadApp()}>Reload</button>
         </div>
       )}
-      {!waiting && installable && (
+      {!waiting && !newVersion && installable && (
         <div className="pwa-bar" role="dialog" aria-label="Install app">
           <img src="/api/app-icon/icon-192.png" alt="" />
-          <span><strong>Install EHS Studio</strong><br />Open it from your home screen like an app.</span>
+          <span><strong>Install 515Studio</strong><br />Open it from your home screen like an app.</span>
           <button onClick={dismiss}>Not now</button>
           <button className="pwa-primary" onClick={async () => { const outcome = await promptInstall(); if (outcome !== 'accepted') dismiss() }}>Install</button>
         </div>
       )}
-      {!waiting && !installable && iosHint && (
+      {!waiting && !newVersion && !installable && iosHint && (
         <div className="pwa-bar" role="dialog" aria-label="Install app">
           <img src="/api/app-icon/icon-192.png" alt="" />
-          <span><strong>Install EHS Studio</strong><br />Tap <b>Share</b> <span aria-hidden="true">⎋</span> then <b>Add to Home Screen</b>.</span>
+          <span><strong>Install 515Studio</strong><br />Tap <b>Share</b> <span aria-hidden="true">⎋</span> then <b>Add to Home Screen</b>.</span>
           <button onClick={dismiss}>Got it</button>
         </div>
       )}

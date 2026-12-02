@@ -7,6 +7,14 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — "New version" bar on the desktop app (v2.17.1)
+
+- [x] The installed app (Mac/Windows desktop and phone) now notices a new release: it asks
+      /api/version every 5 minutes and when the window is focused, and shows "A new version of
+      515Studio (v…) is ready" with Reload / Later. Before, only a change to sw.js showed the
+      bar, which a normal release does not do, so an always-open desktop window never knew.
+- [x] App name in the install bar and home-screen title: 515Studio (was EHS Studio).
+
 ## 2026-12-02 — Audit fixes: safe saves, payments, replies, booking window (v2.17.0)
 
 From the external source audit (all findings checked against the code first; all real).
