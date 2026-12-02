@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { Modal, askConfirm } from './UI'
+import { ScheduledInvoices } from './ScheduledInvoices'
 import { DEFAULT_ACCOUNTING, EXPENSE_CATEGORIES, CSV, MONTHS, downloadCSV, money, yearSummary, yearsWithActivity, toDate } from '../lib/accounting'
 
 const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const fmtDay = iso => { const d = toDate(iso); return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—' }
-const TABS = [['overview', 'Overview'], ['payments', 'Payments'], ['expenses', 'Expenses'], ['tax', 'Sales tax'], ['settings', 'Tax settings']]
+const TABS = [['overview', 'Overview'], ['scheduled', 'Scheduled'], ['payments', 'Payments'], ['expenses', 'Expenses'], ['tax', 'Sales tax'], ['settings', 'Tax settings']]
 
 export default function Finances({ data, setData, toast }) {
   const years = useMemo(() => yearsWithActivity(data), [data.invoices, data.expenses])
@@ -67,6 +68,7 @@ export default function Finances({ data, setData, toast }) {
       </div>
 
       {tab === 'overview' && <Overview s={s} />}
+      {tab === 'scheduled' && <ScheduledInvoices data={data} toast={toast} />}
       {tab === 'payments' && <Payments s={s} onExport={() => exportFile('payments')} />}
       {tab === 'expenses' && <Expenses s={s} ready={data.expensesReady} setData={setData} toast={toast} onExport={() => exportFile('expenses')} />}
       {tab === 'tax' && <SalesTax s={s} accounting={accounting} setAccounting={setAccounting} ready={data.accounting !== null} onExport={() => exportFile('tax')} />}

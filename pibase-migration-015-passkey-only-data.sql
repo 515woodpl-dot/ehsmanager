@@ -10,6 +10,7 @@ grant execute on function public.passkey_session() to p_bcb1de3b_anon, p_bcb1de3
 alter policy booking_slot_claims_own on booking_slot_claims using (auth.uid() = user_id and public.passkey_session());
 alter policy bookings_own on bookings using (auth.uid() = user_id and public.passkey_session());
 alter policy client_files_own on client_files using (auth.uid() = user_id and public.passkey_session());
+alter policy scheduled_sends_own on scheduled_sends using (auth.uid() = user_id and public.passkey_session());
 alter policy clients_own on clients using (auth.uid() = user_id and public.passkey_session());
 alter policy contracts_own on contracts using (auth.uid() = user_id and public.passkey_session());
 alter policy discount_codes_own on discount_codes using (auth.uid() = user_id and public.passkey_session());

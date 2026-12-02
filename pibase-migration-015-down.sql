@@ -3,6 +3,7 @@ begin;
 alter policy booking_slot_claims_own on booking_slot_claims using (auth.uid() = user_id);
 alter policy bookings_own on bookings using (auth.uid() = user_id);
 alter policy client_files_own on client_files using (auth.uid() = user_id);
+alter policy scheduled_sends_own on scheduled_sends using (auth.uid() = user_id);
 alter policy clients_own on clients using (auth.uid() = user_id);
 alter policy contracts_own on contracts using (auth.uid() = user_id);
 alter policy discount_codes_own on discount_codes using (auth.uid() = user_id);

@@ -7,6 +7,22 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Schedule invoice emails (v2.14.0)
+
+- [x] Invoice email window: "Send later" with a date/time and quick picks (tomorrow 9 AM, Monday,
+      in a week, 1st of next month). Shows what is already scheduled for that invoice, with Cancel.
+- [x] Finances → Scheduled: every upcoming scheduled email across current jobs (cancel any), the
+      last 30 days' results, and "Schedule an invoice email" for any unpaid invoice on an active job.
+- [x] Sent by the server even when the app is closed: cron every minute
+      (`/etc/cron.d/ehs-515-scheduled-invoices` → `/usr/local/sbin/515-send-scheduled.sh` →
+      `POST /api/cron/send-scheduled`, secret `CRON_SECRET` in `.env.local`). Log of runs that did
+      something: `/var/log/515-scheduled-invoices.log`.
+- [x] Never sent twice (each row is claimed first); skipped if the invoice is paid in full by then;
+      push notification for sent / skipped / failed.
+- [x] `pibase-migration-016-scheduled-sends.sql` (applied). Migration 015 (passkey-only data)
+      now covers the new table too.
+- [x] Invoice email code moved to `lib/invoiceEmail.js` (shared by the window and the scheduler).
+
 ## 2026-12-01 — Handover includes invoices (v2.13.1)
 
 - [x] The client handover now has a "Your invoices" section: number, date, amount, amount paid,

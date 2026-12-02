@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { authedFetch } from '../lib/authedFetch'
 import { ServiceLinkModal } from './ServiceLinks'
 import { askConfirm } from './UI'
 import { DEFAULT_ACCOUNTING } from '../lib/accounting'
@@ -388,7 +389,7 @@ export function defaultInvoiceEmail(invoice, clientName) {
   }
 }
 
-export function SendInvoiceModal({ invoice, client, toast, onClose, justCreated = false }) {
+export function SendInvoiceModal({ invoice, client, toast, onClose, justCreated = false, startLater = false }) {
   const clientName = client?.name || invoice.client
   const initial = defaultInvoiceEmail(invoice, clientName)
   const [copying, setCopying] = useState(false)
@@ -415,7 +416,7 @@ export function SendInvoiceModal({ invoice, client, toast, onClose, justCreated 
   return (
     <SendEmailModal
       extraActions={<button style={T.btn} disabled={copying} onClick={copyPayLink}>{copying ? 'Preparing…' : 'Copy payment link'}</button>}
-      endpoint="/api/email-invoice" payload={{ invoice: { id: invoice.id } }}
+      endpoint="/api/email-invoice" payload={{ invoice: { id: invoice.id } }} scheduleInvoiceId={invoice.id} startLater={startLater}
       client={client} clientName={clientName} toast={toast} onClose={onClose} justCreated={justCreated}
       title={justCreated ? `Invoice ${invoiceLabel(invoice)} created — email it to ${clientName}?` : `Email invoice ${invoiceLabel(invoice)}`}
       sentToast={`Invoice ${invoiceLabel(invoice)} emailed`}
@@ -427,15 +428,52 @@ export function SendInvoiceModal({ invoice, client, toast, onClose, justCreated 
 // Generic "email this document to the client" step: editable subject and
 // message, a preview with the link button, and a retry while a freshly
 // created document finishes saving in the background.
-export function SendEmailModal({ endpoint, payload, client, clientName, toast, onClose, justCreated = false, title, sentToast, initialSubject, initialMessage, buttonLabel, extraActions = null }) {
+export function SendEmailModal({ endpoint, payload, client, clientName, toast, onClose, justCreated = false, title, sentToast, initialSubject, initialMessage, buttonLabel, extraActions = null, scheduleInvoiceId = null, startLater = false }) {
   const [subject, setSubject] = useState(initialSubject)
+  const [later, setLater] = useState(startLater)
+  const [when, setWhen] = useState(defaultSendTime)
+  const [scheduled, setScheduled] = useState([])
+  useEffect(() => {
+    if (!scheduleInvoiceId) return
+    listScheduled(scheduleInvoiceId).then(setScheduled).catch(() => {})
+  }, [scheduleInvoiceId])
   const [message, setMessage] = useState(initialMessage)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const email = client?.email || ''
 
+  const schedule = async () => {
+    const at = new Date(when)
+    if (!when || isNaN(at)) { setError('Pick a date and time'); return }
+    setSending(true); setError('')
+    try {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const r = await authedFetch('/api/scheduled-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'schedule', invoiceId: scheduleInvoiceId, sendAt: at.toISOString(), subject, message }) })
+        const body = await r.json().catch(() => ({}))
+        if (r.ok) { toast(`Scheduled for ${whenLabel(at)}. It will be emailed to ${email}.`); onClose({ scheduled: true }); return }
+        if (r.status !== 404) { setError(body.error || 'Could not schedule it'); return }
+        await wait(1000)
+      }
+      setError('This is still saving. Please try again in a moment.')
+    } catch {
+      setError('Could not schedule it')
+    } finally {
+      setSending(false)
+    }
+  }
+  const cancelScheduled = async item => {
+    try {
+      const r = await authedFetch('/api/scheduled-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', id: item.id }) })
+      const body = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(body.error || 'Could not cancel')
+      toast('Scheduled email cancelled')
+      setScheduled(list => list.map(x => x.id === item.id ? { ...x, status: 'cancelled' } : x))
+    } catch (e) { toast(e.message) }
+  }
+
   const send = async () => {
     if (!email) return
+    if (later && scheduleInvoiceId) return schedule()
     setSending(true); setError('')
     try {
       const { data: { session } } = await pibase.auth.getSession()
@@ -483,16 +521,64 @@ export function SendEmailModal({ endpoint, payload, client, clientName, toast, o
         <div style={{ display: 'inline-block', marginTop: 14, background: C.text, color: '#fff', padding: '10px 24px', borderRadius: 8, fontSize: 14, fontWeight: 500 }}>{buttonLabel}</div>
       </div>
 
+      {scheduleInvoiceId && (
+        <div style={{ marginTop: 16, padding: '12px 14px', border: `1px solid ${C.border}`, borderRadius: 10 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 500, cursor: 'pointer' }}>
+            <input type="checkbox" checked={later} onChange={e => setLater(e.target.checked)} style={{ width: 16, height: 16 }} />
+            Send later
+          </label>
+          {later && (
+            <div style={{ marginTop: 10 }}>
+              <input type="datetime-local" aria-label="Send on" style={{ ...T.formInput, fontSize: 16, maxWidth: 260 }} value={when} min={toLocalInput(new Date(Date.now() + 5 * 60000))} onChange={e => setWhen(e.target.value)} />
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                {quickTimes().map(q => <button key={q.label} type="button" style={T.btnSm} onClick={() => setWhen(toLocalInput(q.at))}>{q.label}</button>)}
+              </div>
+              <div style={{ fontSize: 12, color: C.muted, marginTop: 8, lineHeight: 1.45 }}>The server emails it at that time (your phone's time zone), even if the app is closed. If the invoice is paid in full by then, it is not sent. You get a notification either way.</div>
+            </div>
+          )}
+          {scheduled.filter(s => s.status === 'scheduled').map(s => (
+            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, fontSize: 13 }}>
+              <span style={{ flex: 1 }}>🕒 Scheduled for <strong>{whenLabel(new Date(s.send_at))}</strong></span>
+              <button type="button" style={T.btnSm} onClick={() => cancelScheduled(s)}>Cancel</button>
+            </div>
+          ))}
+          {scheduled.filter(s => s.status !== 'scheduled' && s.status !== 'cancelled').slice(-3).map(s => (
+            <div key={s.id} style={{ marginTop: 8, fontSize: 12.5, color: s.status === 'failed' ? C.red : C.muted }}>
+              {whenLabel(new Date(s.send_at))}: {s.result || s.status}
+            </div>
+          ))}
+        </div>
+      )}
+
       {error && <div style={{ marginTop: 14, padding: '10px 14px', background: C.redBg, color: C.red, borderRadius: 8, fontSize: 13 }}>{error}</div>}
 
       <div style={{ ...T.modalFooter, flexWrap: 'wrap' }}>
         {extraActions}
         <div style={{ flex: 1 }} />
         <button style={T.btn} onClick={() => onClose()}>{justCreated ? 'Not now' : 'Cancel'}</button>
-        <button style={{ ...T.btnPrimary, opacity: !email || sending ? 0.55 : 1 }} disabled={!email || sending} onClick={send}>{sending ? 'Sending…' : 'Send email'}</button>
+        <button style={{ ...T.btnPrimary, opacity: !email || sending ? 0.55 : 1 }} disabled={!email || sending} onClick={send}>{sending ? (later ? 'Scheduling…' : 'Sending…') : later && scheduleInvoiceId ? 'Schedule email' : 'Send email'}</button>
       </div>
     </Overlay>
   )
+}
+
+// ── Send later helpers ────────────────────────────────────────────
+const pad = n => String(n).padStart(2, '0')
+export const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+const at9 = (days, from = new Date()) => { const d = new Date(from); d.setDate(d.getDate() + days); d.setHours(9, 0, 0, 0); return d }
+function defaultSendTime() { return toLocalInput(at9(1)) }
+function quickTimes() {
+  const now = new Date()
+  const monday = at9(((8 - now.getDay()) % 7) || 7)
+  const firstOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1, 9, 0, 0, 0)
+  return [{ label: 'Tomorrow 9 AM', at: at9(1) }, { label: 'Monday 9 AM', at: monday }, { label: 'In a week', at: at9(7) }, { label: '1st of next month', at: firstOfMonth }]
+}
+export const whenLabel = d => d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+export async function listScheduled(invoiceId) {
+  const r = await authedFetch('/api/scheduled-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'list', ...(invoiceId ? { invoiceId } : {}) }) })
+  const body = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(body.error || 'Could not load scheduled invoices')
+  return body.scheduled || []
 }
 
 // ── Payment link ──────────────────────────────────────────────────
