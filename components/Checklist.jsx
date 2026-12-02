@@ -3,6 +3,7 @@ import { T, C } from '../lib/tokens'
 import { checklistProgress, checklistUid, groupChecklist, isComplete, missingFromTemplate } from '../lib/checklist'
 import { LoginPanel } from './LoginPanel'
 import { NoteEditor } from './NoteEditor'
+import { KeysPanel } from './KeysPanel'
 import { NoteView } from '../lib/noteFormat'
 
 // Website build checklist for one client. Starts empty; "Start checklist"
@@ -11,6 +12,7 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
   const list = Array.isArray(items) ? items : null
   const [noteOpen, setNoteOpen] = useState(null)
   const [loginOpen, setLoginOpen] = useState(null)
+  const [keysOpen, setKeysOpen] = useState(null)
   const [newLabel, setNewLabel] = useState('')
   const [newGroup, setNewGroup] = useState('')
 
@@ -78,10 +80,13 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
                   )}
                   {noteOpen === item.id && <NoteEditor initial={item.note || ''} onSave={note => { if (note !== (list.find(x => x.id === item.id)?.note || '')) patch(item.id, { note }) }} onClose={() => setNoteOpen(null)} />}
                   {item.login && loginOpen !== item.id && (item.login.service || item.login.user) && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🔑 {[item.login.service, item.login.user].filter(Boolean).join(' · ')}{item.login.pw ? ' · password saved' : ''}</div>}
+                  {Array.isArray(item.keys) && item.keys.length > 0 && keysOpen !== item.id && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🗝 {item.keys.length} API key{item.keys.length === 1 ? '' : 's'}: {item.keys.map(k => k.name).join(', ')}</div>}
+                  {keysOpen === item.id && <KeysPanel keys={item.keys} toast={toast} context={[contextLabel, item.label].filter(Boolean).join(' · ')} onClose={() => setKeysOpen(null)} onSave={keys => patch(item.id, { keys })} />}
                   {loginOpen === item.id && <LoginPanel login={item.login} toast={toast} context={[contextLabel, item.label].filter(Boolean).join(' · ')} onClose={() => setLoginOpen(null)} onSave={login => patch(item.id, { login: login || null })} />}
-                  <div style={{ display: 'flex', gap: 14, marginTop: 4 }}>
+                  <div style={{ display: 'flex', gap: '4px 14px', marginTop: 4, flexWrap: 'wrap' }}>
                     <button type="button" style={linkBtn} onClick={() => setNoteOpen(noteOpen === item.id ? null : item.id)}>{item.note ? 'Edit note' : 'Add note'}</button>
                     <button type="button" style={linkBtn} onClick={() => setLoginOpen(loginOpen === item.id ? null : item.id)}>{item.login ? 'Login ✓' : 'Add login'}</button>
+                    <button type="button" style={linkBtn} onClick={() => setKeysOpen(keysOpen === item.id ? null : item.id)}>{item.keys?.length ? `Keys · ${item.keys.length}` : 'API keys'}</button>
                     <button type="button" style={linkBtn} onClick={() => skip(item)}>{item.skip ? 'Needed' : 'Not needed'}</button>
                     <button type="button" style={{ ...linkBtn, marginLeft: 'auto' }} onClick={() => remove(item)} aria-label={`Remove ${item.label}`}>Remove</button>
                   </div>

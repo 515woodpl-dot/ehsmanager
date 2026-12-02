@@ -17,13 +17,17 @@ export function HandoverExport({ client, checklist, invoices = [], toast }) {
   const [includeSkipped, setIncludeSkipped] = useState(false)
   const [includeInvoices, setIncludeInvoices] = useState(true)
   const [busy, setBusy] = useState('')
-  const hasPasswords = (checklist || []).some(item => item.login?.pw && (includeSkipped || !item.skip))
+  const hasPasswords = (checklist || []).some(item => (item.login?.pw || item.keys?.length) && (includeSkipped || !item.skip))
 
   const build = async mode => {
     let passwords = {}
     if (includePasswords && hasPasswords) {
       setBusy('Reading passwords…')
-      const items = checklist.filter(item => item.login?.pw && (includeSkipped || !item.skip)).map(item => ({ id: item.id, cipher: item.login.pw }))
+      const included = checklist.filter(item => includeSkipped || !item.skip)
+      const items = [
+        ...included.filter(item => item.login?.pw).map(item => ({ id: item.id, cipher: item.login.pw })),
+        ...included.flatMap(item => (item.keys || []).map(key => ({ id: `${item.id}|${key.id}`, cipher: key.cipher }))),
+      ]
       passwords = (await authedJson('/api/vault', { action: 'decryptMany', items, context: client.name })).texts || {}
     }
     let files = []
@@ -98,7 +102,7 @@ export function HandoverExport({ client, checklist, invoices = [], toast }) {
       </div>
       {open && (
         <div style={{ marginTop: 10 }}>
-          {check(includePasswords, setIncludePasswords, 'Include passwords', hasPasswords ? 'Needs your passkey. The file then holds them in plain text: send it privately (not plain email) and ask the client to change them.' : 'No saved passwords on this checklist.')}
+          {check(includePasswords, setIncludePasswords, 'Include passwords and API keys', hasPasswords ? 'Needs your passkey. The file then holds them in plain text: send it privately (not plain email) and ask the client to change them.' : 'No saved passwords or keys on this checklist.')}
           {check(includeInvoices, setIncludeInvoices, 'Include your invoices', invoices.length ? `${invoices.length} invoice${invoices.length === 1 ? '' : 's'}: amounts, payments and a link to each invoice page.` : 'No invoices for this client yet.')}
           {check(includeFiles, setIncludeFiles, 'Include copies of saved documents', 'Invoices and receipts are put inside the file so the client can save them.')}
           {check(includeSkipped, setIncludeSkipped, 'Include steps marked "Not needed"')}

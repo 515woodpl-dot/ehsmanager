@@ -7,6 +7,16 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — API keys on checklist steps (v2.16.0)
+
+- [x] Every checklist step (client projects and My apps) has "API keys": add as many as needed,
+      each with a name (quick picks: Publishable key, Secret key, Webhook secret, API key, Access
+      token, Client ID, Client secret). Rename, Show (hides again after 20 s), Copy, Remove.
+- [x] Values are encrypted on the server like saved passwords (now up to 4,000 characters for long
+      tokens); only a short hint (first 6 / last 4 characters) is stored readable so keys can be
+      told apart. Show/Copy needs the passkey and is in the security log.
+- [x] Client handover: "Your API keys" section (with the "Include passwords and API keys" option).
+
 ## 2026-12-02 — Checklist notes are a notepad (v2.15.0)
 
 - [x] Notes on checklist steps (client projects and My apps) are now a notepad: Return adds a new

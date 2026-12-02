@@ -4,7 +4,7 @@ import { authedJson } from '../lib/authedFetch'
 
 const LABELS = {
   handover_exported: 'Client handover exported (with passwords)', handover_blocked: 'Client handover refused (no passkey)',
-  password_revealed: 'Saved password shown or copied', password_reveal_blocked: 'Saved password refused (no passkey)',
+  password_revealed: 'Saved password or API key shown or copied', password_reveal_blocked: 'Saved password or API key refused (no passkey)',
   file_opened: 'Client file opened', file_deleted: 'Client file deleted', file_access_blocked: 'Client file refused (no passkey)',
   files_deleted_with_project: 'Files deleted with a project', password_check_failed: 'Wrong account password entered',
   passkey_signin: 'Passkey used to sign in', passkey_added: 'Passkey added', passkey_removed: 'Passkey removed',
