@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { checklistProgress, checklistUid, groupChecklist, isComplete, missingFromTemplate } from '../lib/checklist'
 import { LoginPanel } from './LoginPanel'
+import { askConfirm } from './UI'
 import { NoteEditor } from './NoteEditor'
 import { KeysPanel } from './KeysPanel'
 import { NoteView } from '../lib/noteFormat'
@@ -13,6 +14,13 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
   const [noteOpen, setNoteOpen] = useState(null)
   const [loginOpen, setLoginOpen] = useState(null)
   const [keysOpen, setKeysOpen] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = e => { if (!e.target.closest?.('[role=menu]')) setMenuOpen(null) }
+    const t = setTimeout(() => document.addEventListener('click', close), 0)
+    return () => { clearTimeout(t); document.removeEventListener('click', close) }
+  }, [menuOpen])
   const [newLabel, setNewLabel] = useState('')
   const [newGroup, setNewGroup] = useState('')
 
@@ -21,6 +29,12 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
   const toggle = item => patch(item.id, { done: !item.done, skip: false, doneAt: !item.done ? new Date().toISOString() : null })
   const skip = item => patch(item.id, { skip: !item.skip, done: false, doneAt: null })
   const remove = item => save(list.filter(x => x.id !== item.id))
+  // A step with a saved login, keys or a note asks first: those would be lost.
+  const removeAsk = async item => {
+    const saved = [item.login && 'a login', item.keys?.length && `${item.keys.length} API key${item.keys.length === 1 ? '' : 's'}`, item.note && 'a note'].filter(Boolean)
+    if (saved.length && !(await askConfirm(`Remove "${item.label}"? Its ${saved.join(', ')} will be deleted too.`, { confirmLabel: 'Remove', danger: true }))) return
+    remove(item)
+  }
 
   if (!list) {
     return (
@@ -79,16 +93,21 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
                     </div>
                   )}
                   {noteOpen === item.id && <NoteEditor initial={item.note || ''} onSave={note => { if (note !== (list.find(x => x.id === item.id)?.note || '')) patch(item.id, { note }) }} onClose={() => setNoteOpen(null)} />}
-                  {item.login && loginOpen !== item.id && (item.login.service || item.login.user) && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🔑 {[item.login.service, item.login.user].filter(Boolean).join(' · ')}{item.login.pw ? ' · password saved' : ''}</div>}
+                  {item.login && loginOpen !== item.id && (item.login.service || item.login.user) && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🔑 {[item.login.service, item.login.user].filter(Boolean).join(' · ')}{item.login.pw ? ' · 🔒' : ''}</div>}
                   {Array.isArray(item.keys) && item.keys.length > 0 && keysOpen !== item.id && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🗝 {item.keys.length} API key{item.keys.length === 1 ? '' : 's'}: {item.keys.map(k => k.name).join(', ')}</div>}
                   {keysOpen === item.id && <KeysPanel keys={item.keys} toast={toast} context={[contextLabel, item.label].filter(Boolean).join(' · ')} onClose={() => setKeysOpen(null)} onSave={keys => patch(item.id, { keys })} />}
                   {loginOpen === item.id && <LoginPanel login={item.login} toast={toast} context={[contextLabel, item.label].filter(Boolean).join(' · ')} onClose={() => setLoginOpen(null)} onSave={login => patch(item.id, { login: login || null })} />}
-                  <div style={{ display: 'flex', gap: '4px 14px', marginTop: 4, flexWrap: 'wrap' }}>
-                    <button type="button" style={linkBtn} onClick={() => setNoteOpen(noteOpen === item.id ? null : item.id)}>{item.note ? 'Edit note' : 'Add note'}</button>
-                    <button type="button" style={linkBtn} onClick={() => setLoginOpen(loginOpen === item.id ? null : item.id)}>{item.login ? 'Login ✓' : 'Add login'}</button>
-                    <button type="button" style={linkBtn} onClick={() => setKeysOpen(keysOpen === item.id ? null : item.id)}>{item.keys?.length ? `Keys · ${item.keys.length}` : 'API keys'}</button>
-                    <button type="button" style={linkBtn} onClick={() => skip(item)}>{item.skip ? 'Needed' : 'Not needed'}</button>
-                    <button type="button" style={{ ...linkBtn, marginLeft: 'auto' }} onClick={() => remove(item)} aria-label={`Remove ${item.label}`}>Remove</button>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'center', position: 'relative' }}>
+                    <button type="button" style={chip(!!item.note, noteOpen === item.id)} onClick={() => setNoteOpen(noteOpen === item.id ? null : item.id)}>📝 Note</button>
+                    <button type="button" style={chip(!!item.login, loginOpen === item.id)} onClick={() => setLoginOpen(loginOpen === item.id ? null : item.id)}>🔑 Login</button>
+                    <button type="button" style={chip(!!item.keys?.length, keysOpen === item.id)} onClick={() => setKeysOpen(keysOpen === item.id ? null : item.id)}>🗝 Keys{item.keys?.length ? ` ${item.keys.length}` : ''}</button>
+                    <button type="button" aria-label={`More for ${item.label}`} aria-expanded={menuOpen === item.id} style={{ ...chip(false, menuOpen === item.id), marginLeft: 'auto', padding: '3px 10px', letterSpacing: 1 }} onClick={() => setMenuOpen(menuOpen === item.id ? null : item.id)}>⋯</button>
+                    {menuOpen === item.id && (
+                      <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 4px)', zIndex: 5, background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: 4, minWidth: 150 }}>
+                        <button type="button" role="menuitem" style={menuItem} onClick={() => { setMenuOpen(null); skip(item) }}>{item.skip ? 'Mark as needed' : 'Not needed'}</button>
+                        <button type="button" role="menuitem" style={{ ...menuItem, color: C.red }} onClick={() => { setMenuOpen(null); removeAsk(item) }}>Remove step</button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -118,4 +137,6 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
   )
 }
 
-const linkBtn = { background: 'none', border: 'none', padding: 0, fontSize: 12, color: C.muted, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }
+// Small pill buttons under each step; filled when something is saved there.
+const chip = (has, open) => ({ border: `1px solid ${open ? C.text : has ? C.border2 : C.border}`, background: open ? C.text : has ? C.surface2 : '#fff', color: open ? '#fff' : has ? C.text : C.muted, borderRadius: 99, padding: '3px 9px', fontSize: 12, lineHeight: 1.4, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', fontWeight: has ? 500 : 400 })
+const menuItem = { display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px 10px', fontSize: 13.5, borderRadius: 6, cursor: 'pointer', fontFamily: 'inherit', color: C.text }

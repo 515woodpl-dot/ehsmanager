@@ -7,6 +7,12 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Tidier checklist step buttons (v2.16.2)
+
+- [x] Under each step: one row of small buttons (📝 Note, 🔑 Login, 🗝 Keys) that fill in when
+      something is saved, plus a ⋯ menu with "Not needed" and "Remove step" (no more wrapping links).
+- [x] Removing a step that has a login, keys or a note asks first.
+
 ## 2026-12-02 — API keys on checklist steps (v2.16.0)
 
 - [x] Every checklist step (client projects and My apps) has "API keys": add as many as needed,
