@@ -7,6 +7,42 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Audit fixes: safe saves, payments, replies, booking window (v2.17.0)
+
+From the external source audit (all findings checked against the code first; all real).
+- [x] **Edits could overwrite newer data** (invoices, contracts, proposals, messages): records now
+      have a revision number (`rev`, bumped by the database on every change). The app's save
+      only applies if the row is unchanged since it read it; otherwise it reads, merges and
+      retries (`saveGuarded` in lib/db.js). Also fixed: a Stripe *refund* recorded on the server
+      could be undone by an older tab (only payments were protected).
+- [x] **Refund webhook could answer OK without recording**: now answers 500 so Stripe retries;
+      payment and refund writes use the revision check instead of comparing `paid`.
+- [x] **Simultaneous client replies could be lost**: conversation append is revision-checked
+      and retried (tested: 10 replies at once, all kept, no duplicates).
+- [x] **Scheduled email after an interruption**: every scheduled send uses a Resend idempotency
+      key; a send stuck in "sending" is retried once with the same key (Resend won't send twice).
+- [x] **Full reload every 10 s**: the app first reads one number (`data_versions`, bumped by a
+      trigger on every change) and reloads only when it moved.
+- [x] **Indexes** for the per-studio list queries.
+- [x] **Booking window enforced in the database**: `create_public_booking` re-checks open hours,
+      blocked dates/times, notice, horizon and past times with the settings row locked
+      (`booking_window_ok`; tested on a copy: 11 cases).
+- [x] **Migration 015 tied to one project**: now uses the shared roles (anon/authenticated/
+      service_role); its header no longer mentions a switch script that does not exist.
+- [x] **Contact form spam**: 5 per visitor per hour, 40 per studio per hour, 150 per day.
+      Booking requests: 6 per visitor per hour.
+- [x] **Webhook body size**: Stripe 1 MB, inbound email 5 MB, refused while streaming (413).
+- [x] **Build tracing warnings** (client files, media paths): scoped; build has no warnings.
+- [x] **deploy.sh** fails if installed packages differ from the committed package-lock.json
+      (npm ci's guarantee without deleting node_modules under the running site). The app
+      version is now bumped in package-lock.json too.
+- [x] Migrations: `pibase-migration-017-safe-saves.sql` + `017b-booking-window.sql` (applied to
+      515).
+- [ ] Not changed: whole-state JSON comparisons in the save loop (data is small: 3 invoices,
+      2 clients); paging large collections (not needed at this size, revisit past ~1,000 rows);
+      a separate test suite (the checks above were run as scripts against a database copy and
+      throwaway accounts).
+
 ## 2026-12-02 — Tidier checklist step buttons (v2.16.2)
 
 - [x] Under each step: one row of small buttons (📝 Note, 🔑 Login, 🗝 Keys) that fill in when

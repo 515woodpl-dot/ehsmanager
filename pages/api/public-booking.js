@@ -1,3 +1,4 @@
+import { clientIp, overLimit } from '../../lib/rateLimit'
 import { createServiceClient } from '../../lib/pibase'
 import { notifyStudio } from '../../lib/push'
 import { availableSlots, discountAmount, safeImageUrl, validDate } from '../../lib/booking'
@@ -65,6 +66,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ sessionType: sessionTypes[0], slots: availableSlots(date, sessionTypes[0], availability, (bookings || []).map(row => ({ ...row, durationMinutes: row.duration_minutes }))), timezone: availability?.timezone || 'America/New_York', bookingWindow })
     }
 
+    // Anti-spam: 6 booking requests per visitor per hour.
+    if (overLimit('booking-ip', clientIp(req), { limit: 6, windowMs: 3600000 })) return res.status(429).json({ error: 'Too many booking requests. Please try again later.' })
     const { slug, date, time, name, email, phone, code } = req.body || {}
     const safeSlug = clean(slug, 120), safeDate = clean(date, 10), safeTime = clean(time, 5)
     const safeName = clean(name, 120), safeEmail = clean(email, 254).toLowerCase(), safePhone = clean(phone, 40)
@@ -88,6 +91,7 @@ export default async function handler(req, res) {
     if (bookingError) {
       if (bookingError.code === '23505') return res.status(409).json({ error: 'That time was just booked. Choose another.' })
       console.error('[public-booking] reservation failed', bookingError)
+      if (/outside the booking hours/i.test(bookingError.message || '')) return res.status(409).json({ error: 'That time is no longer available' })
       if (/discount|gift card/i.test(bookingError.message || '')) return res.status(409).json({ error: 'That discount is no longer available. Review your total and try again.' })
       return res.status(500).json({ error: 'Unable to reserve this meeting right now' })
     }

@@ -358,16 +358,28 @@ export default function Home() {
     if (!dbReady || !user) return
     let lastRefresh = Date.now()
     let refreshing = false
+    // Every change bumps this studio's row in data_versions (migration 017): reading that
+    // one number first means the full reload only runs when something really changed.
+    let lastVersion = null
+    const currentVersion = async () => {
+      try {
+        const { data: row, error } = await pibase.from('data_versions').select('version').eq('user_id', user.id).maybeSingle()
+        return error ? undefined : (row?.version ?? 0)
+      } catch { return undefined }
+    }
     const refresh = async ({ minGap = 15000 } = {}) => {
       if (document.visibilityState !== 'visible' || refreshing || Date.now() - lastRefresh < minGap) return
       const idle = () => snapshotRef.current && JSON.stringify(snapshotRef.current) === JSON.stringify(latestDataRef.current)
       if (!idle()) return
       refreshing = true; lastRefresh = Date.now()
       try {
+        const version = await currentVersion()
+        if (version !== undefined && version === lastVersion) return // nothing changed
         const fresh = await loadUserData(user.id)
         if (!idle() || syncUserRef.current !== user.id) return
         snapshotRef.current = fresh
         setData(fresh)
+        lastVersion = version
       } catch (error) {
         console.error('[db] refresh', error)
       } finally {

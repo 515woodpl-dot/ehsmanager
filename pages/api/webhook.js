@@ -3,15 +3,10 @@ import { notifyStudio } from '../../lib/push'
 import { defaultStudioId, getStripe, loadStudioConfig } from '../../lib/studioConfig'
 import { applyPayment, applyRefund, invoiceFromRow } from '../../lib/invoices'
 import { sendPaymentReceipt } from '../../lib/paymentReceipt'
+import { readRawBody } from '../../lib/rawBody'
 export const config = { api: { bodyParser: false } }
-async function getRawBody(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = []
-    req.on('data', chunk => chunks.push(chunk))
-    req.on('end', () => resolve(Buffer.concat(chunks)))
-    req.on('error', reject)
-  })
-}
+// Stripe events are small; anything far bigger is not from Stripe.
+const getRawBody = req => readRawBody(req, 1024 * 1024)
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const sig = req.headers['stripe-signature']
@@ -25,7 +20,7 @@ export default async function handler(req, res) {
   if (!stripe || !webhookSecret) return res.status(503).json({ error: 'Stripe webhook is not configured' })
   let event
   try {
-    const rawBody = await getRawBody(req)
+    const rawBody = await getRawBody(req).catch(error => { if (error.status === 413) return null; throw error })
     event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret)
   } catch (err) {
     return res.status(400).json({ error: `Webhook Error: ${err.message}` })
@@ -54,7 +49,7 @@ export default async function handler(req, res) {
       let credited = false
       for (let attempt = 0; attempt < 3 && !credited; attempt++) {
         const { data: row, error: lookupError } = await db.from('invoices')
-          .select('id, amount, paid, status, due, line_items, client_id, client_name, number').eq('id', invoiceId).eq('user_id', userId).single()
+          .select('id, amount, paid, status, due, line_items, client_id, client_name, number, rev').eq('id', invoiceId).eq('user_id', userId).single()
         if (lookupError || !row) return res.status(500).json({ error: 'Linked invoice not found' })
         const invoice = invoiceFromRow(row)
         if ((invoice.lineData.payments || []).some(p => p.intentId === intent.id)) { credited = true; break }
@@ -62,7 +57,7 @@ export default async function handler(req, res) {
         const { data: saved, error } = await db.from('invoices').update({
           paid: updated.paid, status: updated.status, payment_method: 'Stripe', paid_at: updated.paidAt,
           line_items: updated.lineData, updated_at: new Date().toISOString(),
-        }).eq('id', invoiceId).eq('user_id', userId).eq('paid', row.paid).select('id')
+        }).eq('id', invoiceId).eq('user_id', userId).eq('rev', row.rev).select('id') // only if unchanged since read
         if (error) return res.status(500).json({ error: 'Unable to update invoice' })
         if (saved?.length) {
           credited = true
@@ -85,21 +80,25 @@ export default async function handler(req, res) {
       const intent = await stripe.paymentIntents.retrieve(typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent.id)
       const { invoiceId, userId } = intent.metadata || {}
       if (!invoiceId || !userId) break
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const { data: row } = await db.from('invoices').select('id, amount, paid, status, due, line_items').eq('id', invoiceId).eq('user_id', userId).single()
-        if (!row) break
+      let recordedRefund = false
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const { data: row } = await db.from('invoices').select('id, amount, paid, status, due, line_items, rev').eq('id', invoiceId).eq('user_id', userId).single()
+        if (!row) { recordedRefund = true; break } // invoice deleted: nothing to record
         const invoice = invoiceFromRow(row)
         const recorded = -(invoice.lineData.payments || []).filter(p => p.refundOf === intent.id).reduce((s, p) => s + (Number(p.amount) || 0), 0)
         const owed = Math.round((charge.amount_refunded / 100 - recorded) * 100) / 100
-        if (owed <= 0) break
+        if (owed <= 0) { recordedRefund = true; break } // already recorded (retried event)
         const updated = applyRefund(invoice, { id: `refund-${charge.id}-${charge.amount_refunded}`, amount: owed, method: 'Stripe refund', refundOf: intent.id })
         const { data: saved } = await db.from('invoices').update({ paid: updated.paid, status: updated.status, paid_at: updated.paidAt, line_items: updated.lineData, updated_at: new Date().toISOString() })
-          .eq('id', invoiceId).eq('user_id', userId).eq('paid', row.paid).select('id')
+          .eq('id', invoiceId).eq('user_id', userId).eq('rev', row.rev).select('id')
         if (saved?.length) {
+          recordedRefund = true
           await notifyStudio(db, userId, { type: 'payments', title: 'Refund recorded', body: `$${owed.toFixed(2)} refunded in Stripe` }).catch(() => {})
           break
         }
       }
+      // Not recorded: answer with an error so Stripe sends the event again later.
+      if (!recordedRefund) return res.status(500).json({ error: 'Refund not recorded yet, retry' })
       break
     }
     case 'payment_intent.payment_failed': {

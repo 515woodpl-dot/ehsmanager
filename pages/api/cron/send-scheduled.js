@@ -8,6 +8,7 @@ import { notifyStudio } from '../../../lib/push'
 // minute by cron on the server (/etc/cron.d/ehs-515-scheduled-invoices) with the
 // CRON_SECRET from .env.local. Each row is claimed before sending, so it is
 // never sent twice, and an invoice that is already paid is skipped.
+const RETRY_NOTE = 'Retrying after an interruption'
 const sameSecret = (a, b) => {
   const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || ''))
   return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y)
@@ -21,10 +22,16 @@ export default async function handler(req, res) {
   const db = createServiceClient()
   if (!db) return res.status(500).json({ error: 'Database not configured' })
 
-  // A run that crashed mid-send leaves rows in "sending": after 15 minutes report them as failed
-  // (not resent, so a client never gets the same invoice twice).
-  await db.from('scheduled_sends').update({ status: 'failed', result: 'Interrupted while sending. Check with the client or send it again.' })
-    .eq('status', 'sending').lt('send_at', new Date(Date.now() - 15 * 60000).toISOString())
+  // A run that stopped mid-send leaves a row in "sending" (sent_at = when it was claimed).
+  // After 15 minutes it is tried once more with the SAME idempotency key: if the first try
+  // did reach Resend, Resend does not send it again. A second interruption is reported.
+  const stale = new Date(Date.now() - 15 * 60000).toISOString()
+  const { data: stuck } = await db.from('scheduled_sends').select('id, result').eq('status', 'sending').lt('sent_at', stale)
+  for (const row of stuck || []) {
+    const again = row.result !== RETRY_NOTE
+    await db.from('scheduled_sends').update(again ? { status: 'scheduled', result: RETRY_NOTE } : { status: 'failed', result: 'Interrupted twice while sending. Check with the client before sending it again.' })
+      .eq('id', row.id).eq('status', 'sending')
+  }
 
   const { data: due, error } = await db.from('scheduled_sends').select('id, user_id, invoice_id, subject, message')
     .eq('status', 'scheduled').lte('send_at', new Date().toISOString()).order('send_at', { ascending: true }).limit(20)
@@ -33,7 +40,7 @@ export default async function handler(req, res) {
   const results = []
   const configs = new Map()
   for (const job of due || []) {
-    const { data: claimed } = await db.from('scheduled_sends').update({ status: 'sending' }).eq('id', job.id).eq('status', 'scheduled').select('id')
+    const { data: claimed } = await db.from('scheduled_sends').update({ status: 'sending', sent_at: new Date().toISOString() }).eq('id', job.id).eq('status', 'scheduled').select('id')
     if (!claimed?.length) continue // cancelled or taken by another run
     let status = 'sent', result = '', label = 'Invoice', clientName = ''
     try {
@@ -43,12 +50,14 @@ export default async function handler(req, res) {
       else if (invoice.status === 'paid') { status = 'skipped'; result = 'Already paid, so it was not sent' }
       else {
         if (!configs.has(job.user_id)) configs.set(job.user_id, await loadStudioConfig(db, job.user_id))
-        const sent = await sendInvoiceEmail({ db, config: configs.get(job.user_id), userId: job.user_id, invoiceId: job.invoice_id, subject: job.subject, message: job.message })
+        const sent = await sendInvoiceEmail({ db, config: configs.get(job.user_id), userId: job.user_id, invoiceId: job.invoice_id, subject: job.subject, message: job.message, idempotencyKey: `scheduled-invoice-${job.id}` })
         clientName = sent.clientName || ''
         result = `Sent to ${sent.to}`
       }
     } catch (e) {
-      status = 'failed'; result = String(e.message || 'Could not send').slice(0, 300)
+      // Same key, different content: the first try was accepted by Resend.
+      if (/idempotent/i.test(`${e.code || ''} ${e.message || ''}`)) { status = 'sent'; result = 'Sent (confirmed after an interruption)' }
+      else { status = 'failed'; result = String(e.message || 'Could not send').slice(0, 300) }
     }
     await db.from('scheduled_sends').update({ status, result, sent_at: status === 'sent' ? new Date().toISOString() : null }).eq('id', job.id)
     await notifyStudio(db, job.user_id, {

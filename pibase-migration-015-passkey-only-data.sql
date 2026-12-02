@@ -1,12 +1,11 @@
 -- Studio data only for passkey-confirmed sessions (PiBase 'aal2').
 -- Before this, the password alone was enough to read clients, invoices and so on through the
--- PiBase API; after it, a session must also have used the passkey. Applied automatically by
--- /usr/local/sbin/ehs-passkey-switch.sh once the owner has a PiBase passkey. Undo: 015-down.
+-- PiBase API; after it, a session must also have used the passkey. Apply by hand, only after the
+-- owner has a PiBase passkey (Settings -> Passkey). Works in any PiBase project. Undo: 015-down.
 begin;
 create or replace function public.passkey_session() returns boolean language sql stable
   as $$ select coalesce(auth.jwt() ->> 'aal', '') = 'aal2' $$;
-alter function public.passkey_session() owner to p_bcb1de3b_admin;
-grant execute on function public.passkey_session() to p_bcb1de3b_anon, p_bcb1de3b_authenticated, p_bcb1de3b_service_role;
+grant execute on function public.passkey_session() to anon, authenticated, service_role;
 alter policy booking_slot_claims_own on booking_slot_claims using (auth.uid() = user_id and public.passkey_session());
 alter policy bookings_own on bookings using (auth.uid() = user_id and public.passkey_session());
 alter policy client_files_own on client_files using (auth.uid() = user_id and public.passkey_session());
