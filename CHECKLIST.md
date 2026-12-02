@@ -27,6 +27,11 @@ every round of changes, and keep the "Open / follow-ups" list current.
       "Hi Jane, your payment of $X is due on …", accent buttons, font, background), every email
       (cover photo header, accent buttons, font), booking pages (cover header, accent for
       selected day/time and Book button, font, background).
+- [x] v2.18.1: Contacts load in pages of 1,000 (PiBase refuses larger requests; the first
+      version asked for 5,000 and showed an empty list).
+- [ ] Follow-up: the main data load (lib/db.js loadUserData) asks without paging; PiBase caps a
+      request at 1,000 rows, so any list past 1,000 rows (clients, invoices…) would be cut.
+      Fine today (a handful of rows); page it before any list gets near that.
 - [x] Fixed: saved booking welcome text and Instagram/Facebook links were not loaded into
       Settings, so saving the profile could clear them (all branding fields now load).
 

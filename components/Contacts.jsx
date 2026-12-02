@@ -35,8 +35,15 @@ export default function Contacts({ data, setData, toast }) {
   const fileRef = useRef(null)
 
   const load = useCallback(async () => {
-    const { data: rows, error } = await pibase.from('contacts').select('*').order('created_at', { ascending: false }).limit(5000)
-    setContacts(error ? 'error' : rows || [])
+    // PiBase returns at most 1,000 rows per request: read in pages.
+    const all = []
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data: rows, error } = await pibase.from('contacts').select('*').order('created_at', { ascending: false }).order('id').range(from, from + 999)
+      if (error) { setContacts('error'); return }
+      all.push(...(rows || []))
+      if (!rows || rows.length < 1000) break
+    }
+    setContacts(all)
   }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => {
