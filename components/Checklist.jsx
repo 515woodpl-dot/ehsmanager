@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { checklistProgress, checklistUid, groupChecklist, isComplete, missingFromTemplate } from '../lib/checklist'
 import { LoginPanel } from './LoginPanel'
+import { NoteEditor } from './NoteEditor'
+import { NoteView } from '../lib/noteFormat'
 
 // Website build checklist for one client. Starts empty; "Start checklist"
 // adds the default items, which can then be ticked, skipped, noted or removed.
@@ -68,11 +70,13 @@ export function Checklist({ items, onChange, onStart, template, toast = () => {}
                     {item.label}{item.skip && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: C.faint, textDecoration: 'none', display: 'inline-block' }}>Not needed</span>}
                   </div>
                   {item.hint && !isComplete(item) && <div style={{ fontSize: 12, color: C.muted, marginTop: 1 }}>{item.hint}</div>}
-                  {item.note && noteOpen !== item.id && <div style={{ fontSize: 12.5, color: C.text, background: C.surface2, borderRadius: 6, padding: '5px 8px', marginTop: 5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{item.note}</div>}
-                  {noteOpen === item.id && (
-                    <input autoFocus style={{ ...T.formInput, marginTop: 6, fontSize: 16 }} placeholder="Note (registrar, login location, date…)" maxLength={300} defaultValue={item.note}
-                      onBlur={e => { patch(item.id, { note: e.target.value.trim() }); setNoteOpen(null) }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+                  {item.note && noteOpen !== item.id && (
+                    <div role="button" tabIndex={0} title="Tap to edit" onClick={() => setNoteOpen(item.id)} onKeyDown={e => { if (e.key === 'Enter') setNoteOpen(item.id) }}
+                      style={{ fontSize: 13, color: C.text, background: C.surface2, borderRadius: 8, padding: '7px 10px', marginTop: 6, cursor: 'text' }}>
+                      <NoteView note={item.note} />
+                    </div>
                   )}
+                  {noteOpen === item.id && <NoteEditor initial={item.note || ''} onSave={note => { if (note !== (list.find(x => x.id === item.id)?.note || '')) patch(item.id, { note }) }} onClose={() => setNoteOpen(null)} />}
                   {item.login && loginOpen !== item.id && (item.login.service || item.login.user) && <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, wordBreak: 'break-word' }}>🔑 {[item.login.service, item.login.user].filter(Boolean).join(' · ')}{item.login.pw ? ' · password saved' : ''}</div>}
                   {loginOpen === item.id && <LoginPanel login={item.login} toast={toast} context={[contextLabel, item.label].filter(Boolean).join(' · ')} onClose={() => setLoginOpen(null)} onSave={login => patch(item.id, { login: login || null })} />}
                   <div style={{ display: 'flex', gap: 14, marginTop: 4 }}>

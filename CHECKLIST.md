@@ -7,6 +7,14 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Checklist notes are a notepad (v2.15.0)
+
+- [x] Notes on checklist steps (client projects and My apps) are now a notepad: Return adds a new
+      line, B / I buttons (or Ctrl/Cmd+B, Ctrl/Cmd+I), bulleted lists and to-dos; Return continues
+      a list. Up to 5,000 characters (was 300). Tap a note to edit it; Done or Esc closes it.
+- [x] Saved as plain text with light marks (`**bold**`, `*italic*`, `- `, `[ ] `), so older notes
+      keep working. Shown formatted in the app and in the client handover file.
+
 ## 2026-12-02 — Schedule invoice emails (v2.14.0)
 
 - [x] Invoice email window: "Send later" with a date/time and quick picks (tomorrow 9 AM, Monday,
