@@ -15,6 +15,7 @@ every round of changes, and keep the "Open / follow-ups" list current.
 - [x] Values are encrypted on the server like saved passwords (now up to 4,000 characters for long
       tokens); only a short hint (first 6 / last 4 characters) is stored readable so keys can be
       told apart. Show/Copy needs the passkey and is in the security log.
+- [x] v2.16.1: key name on its own line (was cut off), buttons below it.
 - [x] Client handover: "Your API keys" section (with the "Include passwords and API keys" option).
 
 ## 2026-12-02 — Checklist notes are a notepad (v2.15.0)

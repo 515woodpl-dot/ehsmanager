@@ -52,16 +52,16 @@ export function KeysPanel({ keys, onSave, onClose, toast, context = '' }) {
       {list.length === 0 && <div style={{ fontSize: 12.5, color: C.muted, marginBottom: 6 }}>No keys yet. Add as many as this step needs.</div>}
       {list.map(key => (
         <div key={key.id} style={{ padding: '8px 0', borderBottom: `1px solid ${C.border}` }}>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input aria-label="Key name" defaultValue={key.name} onBlur={e => rename(key, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
-              style={{ ...T.formInput, fontSize: 14, fontWeight: 600, flex: 1, minWidth: 0, background: 'transparent', border: '1px solid transparent', padding: '4px 6px' }} maxLength={60} />
-            <button type="button" style={T.btnSm} onClick={() => show(key)}>{shown[key.id] != null ? 'Hide' : 'Show'}</button>
-            <button type="button" style={T.btnSm} onClick={() => copy(key)}>Copy</button>
-            <button type="button" style={{ ...T.btnSm, color: C.red }} onClick={() => remove(key)} aria-label={`Remove ${key.name}`}>✕</button>
-          </div>
-          <code style={{ display: 'block', fontSize: 12.5, color: shown[key.id] != null ? C.text : C.muted, padding: '2px 6px', wordBreak: 'break-all', userSelect: shown[key.id] != null ? 'all' : 'none' }}>
+          <input aria-label="Key name" defaultValue={key.name} onBlur={e => rename(key, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+            style={{ ...T.formInput, fontSize: 14, fontWeight: 600, width: '100%', boxSizing: 'border-box', background: 'transparent', border: '1px solid transparent', padding: '2px 4px' }} maxLength={60} />
+          <code style={{ display: 'block', fontSize: 12.5, color: shown[key.id] != null ? C.text : C.muted, padding: '2px 4px 6px', wordBreak: 'break-all', userSelect: shown[key.id] != null ? 'all' : 'none' }}>
             {shown[key.id] != null ? shown[key.id] : (key.hint || '••••••••••••')}
           </code>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" style={T.btnSm} onClick={() => show(key)}>{shown[key.id] != null ? 'Hide' : 'Show'}</button>
+            <button type="button" style={T.btnSm} onClick={() => copy(key)}>Copy</button>
+            <button type="button" style={{ ...T.btnSm, marginLeft: 'auto', color: C.red }} onClick={() => remove(key)} aria-label={`Remove ${key.name}`}>Remove</button>
+          </div>
         </div>
       ))}
 
