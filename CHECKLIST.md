@@ -7,6 +7,25 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Google Calendar (v2.19.0)
+
+- [x] **Settings → Google Calendar**: one-time setup steps (own Google Cloud OAuth client: enable
+      Calendar API, publish the app, web client with the shown redirect URI), save Client ID +
+      secret (secret encrypted), **Connect Google Calendar** (Google sign-in), Sync now, Disconnect.
+- [x] **Meetings → Google**: every meeting (app or public booking) becomes a Google event in the
+      studio's time zone; moved/changed meetings update it; cancelled or deleted ones remove it;
+      pending requests are titled "Request · …". Server job every minute
+      (`/etc/cron.d/ehs-google-sync` → `/usr/local/sbin/ehs-google-sync.sh` → POST
+      `/api/cron/google-sync`, both apps; log of changes/failures `/var/log/ehs-google-sync.log`).
+- [x] **Busy in Google → hidden on the booking page** (and re-checked before a booking is
+      accepted). If Google can't be reached, booking still works.
+- [x] A revoked/expired Google access shows in Settings ("Connect again") and stops the job for
+      that studio.
+- [x] `pibase-migration-019-google-calendar.sql` (event links; applied to 515).
+- [x] Tested against the live database with a fake Google: create, skip unchanged, update,
+      cancel, delete, recreate after manual delete in Google, busy times in local time.
+- [ ] To use it: do the one-time setup in Settings → Google Calendar (needs your Google account).
+
 ## 2026-12-02 — Contacts and Branding theme (v2.18.0)
 
 - [x] **Contacts** (menu → Contacts): everyone the studio deals with, separate from projects.

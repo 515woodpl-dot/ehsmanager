@@ -1,3 +1,4 @@
+import { GoogleCalendarSection } from './GoogleCalendarSection'
 import { BrandingTheme } from './BrandingTheme'
 import { useEffect, useRef, useState } from 'react'
 import { PasskeySection } from './PasskeySection'
@@ -405,6 +406,7 @@ export default function Settings({ toast = () => {} }) {
       <NotificationsSection toast={toast} integrations={integrations} setIntegrations={setIntegrations} saveButton={saveButton} />
 
       <InstallSection toast={toast} />
+      <GoogleCalendarSection Section={Section} toast={toast} />
       <PasskeySection Section={Section} toast={toast} />
       <SecurityLogSection Section={Section} />
       <PasswordSection toast={toast} />

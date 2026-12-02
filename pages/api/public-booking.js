@@ -1,3 +1,5 @@
+import { loadStudioConfig } from '../../lib/studioConfig'
+import { busyBlocks, googleReady, googleSettings } from '../../lib/google'
 import { themeOf } from '../../lib/theme'
 import { clientIp, overLimit } from '../../lib/rateLimit'
 import { createServiceClient } from '../../lib/pibase'
@@ -22,6 +24,19 @@ const publicStudio = (branding, ownerId) => {
     logoUrl: /^data:image\//.test(b.logo || '') ? `/api/logo/${ownerId}` : '',
     coverLogoUrl: /^data:image\//.test(b.coverLogo || '') ? `/api/logo/${ownerId}?kind=cover` : '',
     theme: themeOf(b), // colours, font and cover photo (Settings → Branding)
+  }
+}
+// Times the studio is busy in Google Calendar count as blocked (Settings → Google Calendar →
+// "Hide booking times when I'm busy"). If Google can't be reached, booking still works.
+async function withGoogleBusy(db, ownerId, availability, date) {
+  try {
+    const config = await loadStudioConfig(db, ownerId)
+    if (!googleReady(config) || googleSettings(config).blockBusy === false) return availability
+    const blocks = await busyBlocks(config, date, availability?.timezone || config.timezone || 'America/New_York')
+    return blocks.length ? { ...availability, blockedTimes: [...(availability?.blockedTimes || []), ...blocks] } : availability
+  } catch (error) {
+    console.error('[public-booking] google busy', error.message)
+    return availability
   }
 }
 const clean = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) : ''
@@ -66,7 +81,7 @@ export default async function handler(req, res) {
       if (!validDate(date)) return res.status(400).json({ error: 'Invalid date' })
       const { data: bookings, error: bookingsError } = await db.from('bookings').select('date,time,duration_minutes,status').eq('user_id', ownerId).eq('date', date)
       if (bookingsError) throw bookingsError
-      return res.status(200).json({ sessionType: sessionTypes[0], slots: availableSlots(date, sessionTypes[0], availability, (bookings || []).map(row => ({ ...row, durationMinutes: row.duration_minutes }))), timezone: availability?.timezone || 'America/New_York', bookingWindow })
+      return res.status(200).json({ sessionType: sessionTypes[0], slots: availableSlots(date, sessionTypes[0], await withGoogleBusy(db, ownerId, availability, date), (bookings || []).map(row => ({ ...row, durationMinutes: row.duration_minutes }))), timezone: availability?.timezone || 'America/New_York', bookingWindow })
     }
 
     // Anti-spam: 6 booking requests per visitor per hour.
@@ -81,7 +96,7 @@ export default async function handler(req, res) {
     const type = publicType(row)
     const { data: bookings, error: bookingsError } = await db.from('bookings').select('date,time,duration_minutes,status').eq('user_id', ownerId).eq('date', safeDate)
     if (bookingsError) throw bookingsError
-    const slots = availableSlots(safeDate, type, availability, (bookings || []).map(item => ({ ...item, durationMinutes: item.duration_minutes })))
+    const slots = availableSlots(safeDate, type, await withGoogleBusy(db, ownerId, availability, safeDate), (bookings || []).map(item => ({ ...item, durationMinutes: item.duration_minutes })))
     if (!slots.includes(safeTime)) return res.status(409).json({ error: 'That time is no longer available' })
     if (safeCode) {
       const { data: discount, error: discountError } = await db.from('discount_codes').select('*').eq('user_id', ownerId).eq('code', safeCode).single()
