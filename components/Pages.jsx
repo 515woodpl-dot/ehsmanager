@@ -466,6 +466,7 @@ export function Invoices({ data, setData, toast }) {
   const [modal, setModal] = useState(false)
   const [payModal, setPayModal] = useState(null) // invoice being marked paid
   const [sendFor, setSendFor] = useState(null) // invoice being emailed
+  const [scheduleFor, setScheduleFor] = useState(null) // email window opened on "Send later"
   const [linkFor, setLinkFor] = useState(null) // invoice whose payment link is open
   const [editFor, setEditFor] = useState(null) // invoice being edited
   const [viewId, setViewId] = useState(null)
@@ -505,6 +506,7 @@ export function Invoices({ data, setData, toast }) {
                 {inv.status !== 'paid' && owing > 0 && <button style={{ ...T.btnSm, color: C.green, borderColor: C.green }} onClick={event => { event.stopPropagation(); setPayModal(inv) }}>Record payment</button>}
                 <button style={T.btnSm} onClick={event => { event.stopPropagation(); setEditFor(inv) }}>Edit</button>
                 <button style={T.btnSm} onClick={event => { event.stopPropagation(); setSendFor(inv) }}>Send</button>
+                {inv.status !== 'paid' && <button style={T.btnSm} title="Email it on a date you choose" onClick={event => { event.stopPropagation(); setScheduleFor(inv) }}>Schedule</button>}
                 {inv.status !== 'paid' && <button style={T.btnSm} onClick={event => { event.stopPropagation(); setLinkFor(inv) }}>Pay link</button>}
               </div>
             </article>
@@ -514,6 +516,7 @@ export function Invoices({ data, setData, toast }) {
       {modal && <InvoiceModal data={data} setData={setData} toast={toast} onClose={() => setModal(false)} />}
       {editFor && <InvoiceModal invoice={editFor} client={clientFor(editFor)} data={data} setData={setData} toast={toast} onClose={() => setEditFor(null)} />}
       {sendFor && <SendInvoiceModal invoice={sendFor} client={clientFor(sendFor)} toast={toast} onClose={() => setSendFor(null)} />}
+      {scheduleFor && <SendInvoiceModal invoice={scheduleFor} client={clientFor(scheduleFor)} toast={toast} startLater onClose={() => setScheduleFor(null)} />}
       {viewInvoice && <Modal title={`${invoiceLabel(viewInvoice)} · ${viewInvoice.client}`} onClose={() => setViewId(null)} wide footer={<><button style={{ ...T.btn, color: C.red, borderColor: C.red }} onClick={() => del(viewInvoice)}>Delete</button><div style={{ flex: 1 }} />{viewInvoice.status !== 'paid' && <button style={T.btn} onClick={() => { setLinkFor(viewInvoice); setViewId(null) }}>Payment link</button>}<button style={T.btn} onClick={() => { setEditFor(viewInvoice); setViewId(null) }}>Edit</button><button style={T.btn} onClick={() => { setSendFor(viewInvoice); setViewId(null) }}>Email client</button>{Number(viewInvoice.paid) > 0 && <button style={T.btn} onClick={() => emailPaymentReceipt({ invoiceId: viewInvoice.id, toast })}>Email receipt</button>}{viewInvoice.status !== 'paid' && <button style={T.btnPrimary} onClick={() => { setPayModal(viewInvoice); setViewId(null) }}>Record payment</button>}</>}>
         <div className="invoice-detail-grid"><div><span>Status</span><Badge type={viewInvoice.status} label={viewInvoice.status} /></div><div><span>Total</span><strong>{fmt$(viewInvoice.amount)}</strong></div><div><span>Paid</span><strong>{fmt$(viewInvoice.paid)}</strong></div><div><span>Balance</span><strong>{fmt$(viewInvoice.amount - viewInvoice.paid)}</strong></div><div><span>Due date</span><strong>{fmtDate(viewInvoice.due)}</strong></div><div><span>Payment</span><strong>{viewInvoice.paymentMethod || 'Not recorded'}</strong></div></div>
         {paymentSchedule(viewInvoice).length > 1 && <div className="invoice-line-items"><h3>Payment plan</h3>{paymentSchedule(viewInvoice).map(row => <div key={row.id}><span><strong style={{ fontWeight: 500 }}>{row.label}</strong>{row.due ? <><br /><small style={{ color: C.muted }}>Due {fmtDate(row.due)}</small></> : null}</span><strong style={{ color: row.status === 'paid' ? C.green : row.status === 'partial' ? C.amber : C.text }}>{row.status === 'paid' ? `${fmt$(row.amount)} · paid` : row.status === 'partial' ? `${fmt$(row.remaining)} of ${fmt$(row.amount)} left` : fmt$(row.amount)}</strong></div>)}</div>}

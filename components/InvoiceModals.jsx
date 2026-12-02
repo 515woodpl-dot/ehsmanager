@@ -503,7 +503,7 @@ export function SendEmailModal({ endpoint, payload, client, clientName, toast, o
       <div style={T.formGroup}>
         <label style={T.formLabel}>To</label>
         {email
-          ? <div style={{ padding: '9px 12px', background: C.surface2, borderRadius: 8, fontSize: 14 }}>{clientName} &lt;{email}&gt;</div>
+          ? <div style={{ padding: '9px 12px', background: C.surface2, borderRadius: 8, fontSize: 14 }}>{clientName} &lt;{email}&gt;{client?.ccEmails && <span style={{ display: 'block', fontSize: 12.5, color: C.muted, marginTop: 2 }}>Copy to: {client.ccEmails}</span>}</div>
           : <div style={{ padding: '10px 14px', background: C.redBg, color: C.red, borderRadius: 8, fontSize: 13 }}>{clientName} has no email address. Add one in the client details to send this.</div>}
       </div>
       <div style={T.formGroup}>

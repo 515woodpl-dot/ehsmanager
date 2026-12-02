@@ -7,6 +7,17 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-02 — Two emails per project; Schedule button (v2.20.0)
+
+- [x] Projects have **Also email** (optional): extra addresses copied (CC) on every email to that
+      client (invoices, quotes, contracts, questionnaires, reminders, messages, receipts, scheduled
+      invoices). Typing several addresses in the Email box (separated by ; or ,) keeps the first
+      as the main email and moves the rest to Also email. Shown in project details and in the
+      email window ("Copy to: …").
+- [x] `pibase-migration-020-project-cc-emails.sql` (clients.cc_emails; applied to 515).
+- [x] Invoices page: a **Schedule** button next to Send opens the email window with "Send later"
+      already ticked (also: Finances → Scheduled, or Send → tick Send later).
+
 ## 2026-12-02 — Google Calendar (v2.19.0)
 
 - [x] **Settings → Google Calendar**: one-time setup steps (own Google Cloud OAuth client: enable

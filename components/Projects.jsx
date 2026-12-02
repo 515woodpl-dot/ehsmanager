@@ -6,6 +6,7 @@ import { removeClient } from '../lib/data'
 import { InvoiceModal } from './InvoiceModals'
 import { ShareLinksModal } from './ServiceLinks'
 import { Checklist } from './Checklist'
+import { normaliseProjectEmails } from '../lib/emails'
 import { ClientFiles } from './ClientFiles'
 import { HandoverExport } from './HandoverExport'
 import { authedJson } from '../lib/authedFetch'
@@ -99,8 +100,9 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
 
   const save = () => {
     if (!form.name?.trim()) { toast('Name is required'); return }
-    const { name, email, phone, type, date, status } = form
-    setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, name: name.trim(), email, phone, type, date, status, notes: liveNotes } : c) }))
+    const { name, phone, type, date, status } = form
+    const { email, ccEmails } = normaliseProjectEmails(form.email, form.ccEmails)
+    setData(d => ({ ...d, clients: d.clients.map(c => c.id === client.id ? { ...c, name: name.trim(), email, ccEmails, phone, type, date, status, notes: liveNotes } : c) }))
     toast('Client updated'); setEditing(false)
   }
 
@@ -268,6 +270,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
                   <div style={T.formGroup}><label style={T.formLabel}>Email</label><input style={T.formInput} type="email" value={form.email || ''} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
                   <div style={T.formGroup}><label style={T.formLabel}>Phone</label><input style={T.formInput} value={form.phone || ''} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
                 </div>
+                <div style={T.formGroup}><label style={T.formLabel}>Also email <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>(optional, copied on every email)</span></label><input style={T.formInput} value={form.ccEmails || ''} onChange={e => setForm({ ...form, ccEmails: e.target.value })} placeholder="angely@company.com, …" /></div>
                 <div style={T.formRow} className="form-row-2">
                   <div style={T.formGroup}><label style={T.formLabel}>Meeting date</label><input style={T.formInput} type="date" value={form.date || ''} onChange={e => setForm({ ...form, date: e.target.value })} /></div>
                   <div style={T.formGroup}><label style={T.formLabel}>Status</label>
@@ -282,6 +285,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
                 {[
                   { label: 'Full name', value: client.name },
                   { label: 'Email', value: client.email || '—' },
+                  ...(client.ccEmails ? [{ label: 'Also email', value: client.ccEmails }] : []),
                   { label: 'Phone', value: client.phone || '—' },
                   { label: 'Service', value: client.type },
                   { label: 'Meeting date', value: fmtDate(client.date) },
@@ -389,7 +393,7 @@ function NewProjectModal({ stages, sessionTypes, onAdd, onClose, onAddType }) {
 
   const submit = () => {
     if (!form.name.trim()) return
-    onAdd(form); onClose()
+    onAdd({ ...form, ...normaliseProjectEmails(form.email, form.ccEmails) }); onClose()
   }
 
   const saveCustomType = () => {
@@ -407,6 +411,7 @@ function NewProjectModal({ stages, sessionTypes, onAdd, onClose, onAddType }) {
         <div style={T.formGroup}><label style={T.formLabel}>Email</label><input style={T.formInput} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email@example.com" /></div>
         <div style={T.formGroup}><label style={T.formLabel}>Phone</label><input style={T.formInput} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="(555) 000-0000" /></div>
       </div>
+      <div style={T.formGroup}><label style={T.formLabel}>Also email <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>(optional, copied on every email)</span></label><input style={T.formInput} value={form.ccEmails || ''} onChange={e => setForm({ ...form, ccEmails: e.target.value })} placeholder="angely@company.com, …" /></div>
       <div style={T.formRow} className="form-row-2">
         <div style={T.formGroup}>
           <label style={T.formLabel}>Service</label>
