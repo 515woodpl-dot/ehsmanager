@@ -38,7 +38,8 @@ export function NoteEditor({ initial = '', onSave, onClose }) {
     const lines = value.slice(lineStart, lineEnd).split('\n')
     const all = lines.every(l => l.startsWith(prefix))
     const next = lines.map(l => all ? l.slice(prefix.length) : (l.startsWith(prefix) ? l : prefix + l)).join('\n')
-    replace(value.slice(0, lineStart) + next + value.slice(lineEnd), lineStart, lineStart + next.length)
+    const caret = lineStart + next.length // cursor after the (last) line, ready to type
+    replace(value.slice(0, lineStart) + next + value.slice(lineEnd), caret, caret)
   }
   const onKeyDown = e => {
     const mod = e.metaKey || e.ctrlKey

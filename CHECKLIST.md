@@ -14,6 +14,7 @@ every round of changes, and keep the "Open / follow-ups" list current.
       a list. Up to 5,000 characters (was 300). Tap a note to edit it; Done or Esc closes it.
 - [x] Saved as plain text with light marks (`**bold**`, `*italic*`, `- `, `[ ] `), so older notes
       keep working. Shown formatted in the app and in the client handover file.
+- [x] v2.15.1: after tapping • List or ☐ To-do the cursor sits after the bullet (typing no longer replaced it).
 
 ## 2026-12-02 — Schedule invoice emails (v2.14.0)
 
