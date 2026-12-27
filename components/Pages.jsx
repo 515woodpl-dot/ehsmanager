@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
 import { Modal, Badge, Avatar, SearchBar, askConfirm } from './UI'
+import { MoneyCard } from './Expenses'
 import { InvoiceModal, RecordPaymentModal, SendInvoiceModal, PaymentLinkModal, emailPaymentReceipt } from './InvoiceModals'
 import { invoiceLabel, nextInstallment, paymentSchedule } from '../lib/invoices'
 import { docTone } from '../lib/documents'
@@ -42,7 +43,7 @@ function MiniCalendar({ bookings, onOpen }) {
 }
 
 // ── Dashboard ─────────────────────────────────────────────────────
-export function Dashboard({ data, setView, openClientCard }) {
+export function Dashboard({ data, setData, toast, setView, openClientCard }) {
   const totalRevenue = data.invoices.reduce((s, i) => s + i.paid, 0)
   const outstanding = data.invoices.reduce((s, i) => s + (i.amount - i.paid), 0)
   const active = data.clients.filter(c => !c.archived && c.status !== 'done').length
@@ -50,6 +51,7 @@ export function Dashboard({ data, setView, openClientCard }) {
   const upcoming = upcomingList.filter(b => b.status === 'confirmed').length
   return (
     <div>
+      <MoneyCard data={data} setData={setData} toast={toast} setView={setView} />
       <div className="dashboard-metric-grid metric-strip">
         {[
           { label: 'Revenue collected', value: fmt$(totalRevenue), sub: 'all time' },
@@ -424,7 +426,7 @@ export function Calendar({ data, setData, toast, openClientCard }) {
         <div style={T.card}>
           {calView !== 'list' && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18, flexWrap: 'wrap' }}><button style={T.btnSm} onClick={() => setSelectedDate(shiftDate(selectedDate, calView === 'week' ? -7 : -1))}>‹</button><button style={T.btnSm} onClick={() => setSelectedDate(todayStr)}>Today</button><button style={T.btnSm} onClick={() => setSelectedDate(shiftDate(selectedDate, calView === 'week' ? 7 : 1))}>›</button><strong style={{ marginLeft: 8 }}>{calView === 'week' ? `${weekStart} – ${weekEnd}` : selectedDate}</strong><input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} style={{ ...T.formInput, width: 165, marginLeft: 'auto' }} /></div>}
           {[...data.bookings].filter(b => matchesFilter(b) && (calView === 'list' || (calView === 'day' ? b.date === selectedDate : b.date >= weekStart && b.date <= weekEnd))).sort((a, b) => a.date.localeCompare(b.date)).map((b, i) => (
-            <div key={b.id} style={{ ...T.dataRow, borderBottom: i === data.bookings.length - 1 ? 'none' : `1px solid ${C.border}` }}>
+            <div key={b.id} className="data-row-mobile" style={{ ...T.dataRow, borderBottom: i === data.bookings.length - 1 ? 'none' : `1px solid ${C.border}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                 <div style={{ width: 42, height: 42, borderRadius: 10, background: C.surface2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <div style={{ fontSize: 9, fontWeight: 500, color: C.faint, textTransform: 'uppercase' }}>{b.date ? new Date(b.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' }) : ''}</div>

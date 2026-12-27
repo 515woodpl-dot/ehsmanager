@@ -7,6 +7,16 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-27 — Expenses: what we made and spent (v2.21.0)
+
+- [x] Dashboard **Money** card: made, spent and kept for this month, last month or this year.
+- [x] **+ Add expense** on the dashboard and in Finances, with a required reason. The reason shows in
+      the list and in the CSV export.
+- [x] Finances totals say Made, Spent and Kept. New expenses use the local date, not UTC.
+- [x] Finances and Calendar no longer run off the side of a phone (same fix as Ellie's v2.8.3).
+
+---
+
 ## 2026-12-02 — Two emails per project; Schedule button (v2.20.0)
 
 - [x] Projects have **Also email** (optional): extra addresses copied (CC) on every email to that
