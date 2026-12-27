@@ -217,7 +217,9 @@ export function Analytics({ data }) {
         ].map((m, i) => (
           <div key={m.label} style={T.metricCell(i === 3)}>
             <div style={T.metricLabel}>{m.label}</div>
-            <div style={T.metricValue}>{m.value}</div>
+            <div className="metric-value" style={T.metricValue}>
+              {m.value}
+            </div>
             {m.sub && <div style={T.metricSub}>{m.sub}</div>}
           </div>
         ))}

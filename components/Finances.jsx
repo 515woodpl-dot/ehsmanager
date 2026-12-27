@@ -103,7 +103,10 @@ export default function Finances({ data, setData, toast }) {
         ].map(([label, value, sub], i) => (
           <div key={label} style={T.metricCell(i === 3)}>
             <div style={T.metricLabel}>{label}</div>
-            <div style={{ ...T.metricValue, color: label === 'Net profit' && value < 0 ? C.red : C.text }}>
+            <div
+              className="metric-value"
+              style={{ ...T.metricValue, color: label === 'Net profit' && value < 0 ? C.red : C.text }}
+            >
               {money(value)}
             </div>
             <div style={T.metricSub}>{sub}</div>
@@ -151,11 +154,13 @@ export default function Finances({ data, setData, toast }) {
   )
 }
 
-function Table({ head, rows, foot, align }) {
+// On phones a table with more than two columns becomes one card per row, with each
+// amount under its own label. `quiet` marks rows a phone can leave out (empty months).
+function Table({ head, rows, foot, align, quiet }) {
   const a = (i) => ({ textAlign: align?.[i] || (i === 0 ? 'left' : 'right') })
   return (
     <div className="fin-table-wrap">
-      <table className="fin-table">
+      <table className={`fin-table${head.length > 2 ? ' fin-cards' : ''}`}>
         <thead>
           <tr>
             {head.map((h, i) => (
@@ -167,9 +172,9 @@ function Table({ head, rows, foot, align }) {
         </thead>
         <tbody>
           {rows.map((r, ri) => (
-            <tr key={ri}>
+            <tr key={ri} className={quiet?.(ri) ? 'fin-quiet' : undefined}>
               {r.map((c, i) => (
-                <td key={i} style={a(i)}>
+                <td key={i} style={a(i)} data-label={head[i]}>
                   {c}
                 </td>
               ))}
@@ -180,7 +185,7 @@ function Table({ head, rows, foot, align }) {
           <tfoot>
             <tr>
               {foot.map((c, i) => (
-                <td key={i} style={a(i)}>
+                <td key={i} style={a(i)} data-label={head[i]}>
                   {c}
                 </td>
               ))}
@@ -216,7 +221,7 @@ function Breakdown({ title, entries, total }) {
 function Overview({ s }) {
   const t = s.totals
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="fin-stack">
       <div style={T.card}>
         <div style={T.sectionTitle}>Profit &amp; loss · {s.year}</div>
         <Table
@@ -248,6 +253,7 @@ function Overview({ s }) {
             money(m.net),
           ])}
           foot={['Total', money(t.collected), money(t.tax), money(t.fees), money(t.expenses), money(t.net)]}
+          quiet={(i) => !s.months[i].collected && !s.months[i].fees && !s.months[i].expenses}
         />
       </div>
       <div className="two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
@@ -480,7 +486,7 @@ function SalesTax({ s, accounting, setAccounting, ready, onExport }) {
     setFiling(null)
   }
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="fin-stack">
       <div style={T.card}>
         <div className="fin-toolbar">
           <div style={T.sectionTitle}>

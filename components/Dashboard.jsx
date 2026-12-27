@@ -234,7 +234,9 @@ export function Dashboard({ data, setView, openClientCard }) {
             onClick={() => setView(i === 0 || i === 1 ? 'invoices' : i === 2 ? 'clients' : 'sessions')}
           >
             <div style={T.metricLabel}>{m.label}</div>
-            <div style={T.metricValue}>{m.value}</div>
+            <div className="metric-value" style={T.metricValue}>
+              {m.value}
+            </div>
             <div style={T.metricSub}>{m.sub}</div>
           </button>
         ))}

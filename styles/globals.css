@@ -324,7 +324,7 @@ textarea:focus-visible,
 
 @media (max-width: 480px) {
   .metric-strip {
-    grid-template-columns: 1fr 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
@@ -373,12 +373,12 @@ textarea:focus-visible,
 
   /* Two col grids */
   .two-col-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   /* Metric strip */
   .metric-strip {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .metric-strip > div:nth-child(2) {
     border-right: none !important;
@@ -894,7 +894,7 @@ textarea:focus-visible,
 }
 @media (max-width: 768px) {
   .dashboard-metric-grid {
-    grid-template-columns: 1fr 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .dashboard-content-grid {
     grid-template-columns: 1fr;
@@ -2211,6 +2211,11 @@ body {
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
+.fin-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
 .fin-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -2280,12 +2285,64 @@ body {
   color: var(--red);
 }
 @media (max-width: 768px) {
-  .fin-table {
-    font-size: 13px;
+  /* Totals such as $19,378.08 fit half a small phone */
+  .metric-value {
+    font-size: clamp(24px, 7.6vw, 34px) !important;
+    overflow-wrap: anywhere;
   }
   .fin-table td,
   .fin-table th {
-    padding: 8px 6px;
+    padding: 10px 2px;
+  }
+  .fin-table td:first-child {
+    white-space: normal;
+  }
+
+  .fin-cards,
+  .fin-cards tbody,
+  .fin-cards tfoot {
+    display: block;
+  }
+  .fin-cards thead,
+  .fin-cards .fin-quiet,
+  .fin-cards td:empty {
+    display: none;
+  }
+  .fin-cards tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .fin-cards tfoot tr {
+    margin-bottom: 0;
+    background: var(--surface2);
+  }
+  .fin-cards td,
+  .fin-cards tfoot td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left !important;
+  }
+  .fin-cards td:first-child,
+  .fin-cards td[data-label=''] {
+    grid-column: 1 / -1;
+  }
+  .fin-cards td:first-child {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .fin-cards td:not(:first-child):not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--muted);
   }
 }
 

@@ -441,6 +441,7 @@ export function Calendar({ data, setData, toast, openClientCard }) {
             .map((b, i) => (
               <div
                 key={b.id}
+                className="data-row-mobile"
                 style={{
                   ...T.dataRow,
                   borderBottom: i === data.bookings.length - 1 ? 'none' : `1px solid ${C.border}`,

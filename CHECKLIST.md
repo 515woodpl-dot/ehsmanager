@@ -5,6 +5,15 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-27 — Phone layout of Finances and Calendar (v2.8.3)
+
+- [x] Finances no longer runs off the side of a phone: tables become cards with a label over each
+      amount, empty months are left out on phones, and the big totals shrink to fit.
+- [x] Calendar Week and List rows wrap instead of running off the screen.
+- [x] Checked every page and Finances tab at 320, 360, 390 and 412 px.
+
+---
+
 ## 2026-12-27 — Code review fixes and cleanup (v2.8.2, GitHub issue #3)
 
 - [x] Client notes typed just before closing the card are saved.
