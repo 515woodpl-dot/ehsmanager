@@ -3,6 +3,7 @@ import { fmtDate, fmtTime, fmtDollars } from '../lib/format'
 import { nextInstallment } from '../lib/invoices'
 import { docTone } from '../lib/documents'
 import { Badge, Avatar } from './UI'
+import { MoneyCard } from './Expenses'
 
 // Upcoming sessions for the dashboard: real sessions (not canceled) plus any
 // booked project whose session date is coming up but has no session made for
@@ -143,7 +144,7 @@ function needsAttention(data) {
   ].filter(Boolean)
 }
 
-export function Dashboard({ data, setView, openClientCard }) {
+export function Dashboard({ data, setData, toast, setView, openClientCard }) {
   const totalRevenue = data.invoices.reduce((s, i) => s + i.paid, 0)
   const outstanding = data.invoices.reduce((s, i) => s + (i.amount - i.paid), 0)
   const active = data.clients.filter((c) => !c.archived && c.status !== 'done').length
@@ -217,6 +218,7 @@ export function Dashboard({ data, setView, openClientCard }) {
           </div>
         )}
       </section>
+      <MoneyCard data={data} setData={setData} toast={toast} setView={setView} />
       <div className="dashboard-metric-grid metric-strip">
         {[
           { label: 'Revenue collected', value: fmtDollars(totalRevenue), sub: 'all time' },

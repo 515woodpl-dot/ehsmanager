@@ -2986,3 +2986,118 @@ body {
     padding: 16px;
   }
 }
+
+/* Money made and spent (dashboard) */
+.money-card {
+  margin-bottom: 18px;
+  padding: 18px 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+}
+.money-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+}
+.money-head h3 {
+  font:
+    600 21px/1.2 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+.money-periods {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+.money-periods button {
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.money-periods button[aria-pressed='true'] {
+  background: var(--surface3);
+  color: var(--text);
+}
+.money-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(96px, auto);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.money-row > div {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--surface3);
+  overflow: hidden;
+}
+.money-row i {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+}
+.money-made i {
+  background: #2f8a5b;
+}
+.money-spent i {
+  background: #d08a1d;
+}
+.money-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.money-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.money-kept strong {
+  flex: 1;
+  color: #1e6b45;
+  font-size: 24px;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums;
+}
+.money-loss strong {
+  color: #991f1f;
+}
+.money-kept button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.money-card > p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+@media (max-width: 768px) {
+  .money-card {
+    padding: 16px;
+  }
+  .money-periods {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .money-head h3 {
+    flex: 1;
+  }
+}

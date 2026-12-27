@@ -1,20 +1,21 @@
 import { useMemo, useState } from 'react'
 import { T, C } from '../lib/tokens'
-import { Modal, askConfirm } from './UI'
+import { Modal } from './UI'
+import { ExpensesTab } from './Expenses'
+import { FinanceTable } from './FinanceTable'
 import {
   DEFAULT_ACCOUNTING,
-  EXPENSE_CATEGORIES,
   CSV,
   MONTHS,
   downloadCSV,
   money,
   yearSummary,
   yearsWithActivity,
+  isoDay,
   toDate,
 } from '../lib/accounting'
-import { uid } from '../lib/format'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => isoDay(new Date())
 const fmtDay = (iso) => {
   const d = toDate(iso)
   return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
@@ -96,16 +97,20 @@ export default function Finances({ data, setData, toast }) {
 
       <div style={T.metricStrip} className="metric-strip fin-metrics">
         {[
-          ['Collected', s.totals.collected, `${s.ledger.length} payments`],
+          ['Made', s.totals.collected, `${s.ledger.length} payments`],
           ['Sales tax held', s.totals.tax, accounting.taxName],
-          ['Expenses + fees', s.totals.expenses + s.totals.fees, `${s.expenses.length} expenses`],
-          ['Net profit', s.totals.net, 'before income tax'],
+          [
+            'Spent',
+            s.totals.expenses + s.totals.fees,
+            `${s.expenses.length} expense${s.expenses.length === 1 ? '' : 's'}${s.totals.fees > 0 ? ' + Stripe fees' : ''}`,
+          ],
+          ['Kept', s.totals.net, 'before income tax'],
         ].map(([label, value, sub], i) => (
           <div key={label} style={T.metricCell(i === 3)}>
             <div style={T.metricLabel}>{label}</div>
             <div
               className="metric-value"
-              style={{ ...T.metricValue, color: label === 'Net profit' && value < 0 ? C.red : C.text }}
+              style={{ ...T.metricValue, color: label === 'Kept' && value < 0 ? C.red : C.text }}
             >
               {money(value)}
             </div>
@@ -125,7 +130,7 @@ export default function Finances({ data, setData, toast }) {
       {tab === 'overview' && <Overview s={s} />}
       {tab === 'payments' && <Payments s={s} onExport={() => exportFile('payments')} />}
       {tab === 'expenses' && (
-        <Expenses
+        <ExpensesTab
           s={s}
           ready={data.expensesReady}
           setData={setData}
@@ -150,49 +155,6 @@ export default function Finances({ data, setData, toast }) {
           toast={toast}
         />
       )}
-    </div>
-  )
-}
-
-// On phones a table with more than two columns becomes one card per row, with each
-// amount under its own label. `quiet` marks rows a phone can leave out (empty months).
-function Table({ head, rows, foot, align, quiet }) {
-  const a = (i) => ({ textAlign: align?.[i] || (i === 0 ? 'left' : 'right') })
-  return (
-    <div className="fin-table-wrap">
-      <table className={`fin-table${head.length > 2 ? ' fin-cards' : ''}`}>
-        <thead>
-          <tr>
-            {head.map((h, i) => (
-              <th key={i} style={a(i)}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, ri) => (
-            <tr key={ri} className={quiet?.(ri) ? 'fin-quiet' : undefined}>
-              {r.map((c, i) => (
-                <td key={i} style={a(i)} data-label={head[i]}>
-                  {c}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-        {foot && (
-          <tfoot>
-            <tr>
-              {foot.map((c, i) => (
-                <td key={i} style={a(i)} data-label={head[i]}>
-                  {c}
-                </td>
-              ))}
-            </tr>
-          </tfoot>
-        )}
-      </table>
     </div>
   )
 }
@@ -224,7 +186,7 @@ function Overview({ s }) {
     <div className="fin-stack">
       <div style={T.card}>
         <div style={T.sectionTitle}>Profit &amp; loss · {s.year}</div>
-        <Table
+        <FinanceTable
           head={['', 'Amount']}
           rows={[
             ['Gross receipts (all payments received)', money(t.collected)],
@@ -242,7 +204,7 @@ function Overview({ s }) {
       </div>
       <div style={T.card}>
         <div style={T.sectionTitle}>By month</div>
-        <Table
+        <FinanceTable
           head={['Month', 'Collected', 'Sales tax', 'Fees', 'Expenses', 'Net']}
           rows={s.months.map((m) => [
             m.label,
@@ -286,7 +248,7 @@ function Payments({ s, onExport }) {
       {!rows.length ? (
         <div style={{ color: C.faint, padding: '24px 0', textAlign: 'center' }}>No payments received in {s.year}</div>
       ) : (
-        <Table
+        <FinanceTable
           head={['Date', 'Client', 'Invoice', 'Method', 'Received', 'Tax', 'Fee', 'Deposit']}
           align={['left', 'left', 'left', 'left']}
           rows={rows.map((r) => [
@@ -318,161 +280,6 @@ function Payments({ s, onExport }) {
   )
 }
 
-const blankExpense = () => ({ date: today(), vendor: '', category: 'Equipment', amount: '', method: '', notes: '' })
-
-function Expenses({ s, ready, setData, toast, onExport }) {
-  const [editing, setEditing] = useState(null)
-  if (!ready)
-    return (
-      <div className="fin-note">
-        Run <code>pibase-migration-005-accounting.sql</code> once to start tracking expenses.
-      </div>
-    )
-  const save = () => {
-    const amount = Number(editing.amount)
-    if (!editing.date || !(amount > 0)) return toast('Enter a date and an amount')
-    const row = {
-      ...editing,
-      id: editing.id || uid(),
-      amount: Math.round(amount * 100) / 100,
-      vendor: editing.vendor.trim(),
-    }
-    setData((d) => ({
-      ...d,
-      expenses: editing.id ? d.expenses.map((x) => (x.id === row.id ? row : x)) : [row, ...d.expenses],
-    }))
-    setEditing(null)
-    toast('Expense saved')
-  }
-  const remove = async (x) => {
-    if (!(await askConfirm(`Delete the ${money(x.amount)} expense${x.vendor ? ` from ${x.vendor}` : ''}?`))) return
-    setData((d) => ({ ...d, expenses: d.expenses.filter((e) => e.id !== x.id) }))
-    toast('Expense deleted')
-  }
-  const rows = [...s.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-  return (
-    <div style={T.card}>
-      <div className="fin-toolbar">
-        <button style={T.btnPrimary} onClick={() => setEditing(blankExpense())}>
-          + Add expense
-        </button>
-        <button style={T.btn} onClick={onExport}>
-          Export CSV
-        </button>
-      </div>
-      {!rows.length ? (
-        <div style={{ color: C.faint, padding: '24px 0', textAlign: 'center' }}>No expenses logged for {s.year}</div>
-      ) : (
-        <Table
-          head={['Date', 'Vendor', 'Category', 'Amount', '']}
-          align={['left', 'left', 'left', 'right', 'right']}
-          rows={rows.map((x) => [
-            fmtDay(x.date),
-            x.vendor || '—',
-            x.category,
-            money(x.amount),
-            <span key="a" style={{ whiteSpace: 'nowrap' }}>
-              <button style={T.btnGhost} onClick={() => setEditing({ ...x, amount: String(x.amount) })}>
-                Edit
-              </button>
-              <button style={{ ...T.btnGhost, color: C.red }} onClick={() => remove(x)}>
-                Delete
-              </button>
-            </span>,
-          ])}
-          foot={['Total', '', '', money(s.totals.expenses), '']}
-        />
-      )}
-      {s.totals.fees > 0 && (
-        <div className="fin-help">
-          Stripe fees ({money(s.totals.fees)}) are counted automatically — don't add them here.
-        </div>
-      )}
-      {editing && (
-        <Modal
-          title={editing.id ? 'Edit expense' : 'Add expense'}
-          onClose={() => setEditing(null)}
-          footer={
-            <>
-              <button style={T.btn} onClick={() => setEditing(null)}>
-                Cancel
-              </button>
-              <button style={T.btnPrimary} onClick={save}>
-                Save expense
-              </button>
-            </>
-          }
-        >
-          <div style={T.formRow} className="form-row-2">
-            <div style={T.formGroup}>
-              <label style={T.formLabel}>Date</label>
-              <input
-                style={T.formInput}
-                type="date"
-                value={editing.date}
-                onChange={(e) => setEditing({ ...editing, date: e.target.value })}
-              />
-            </div>
-            <div style={T.formGroup}>
-              <label style={T.formLabel}>Amount ($)</label>
-              <input
-                style={T.formInput}
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={editing.amount}
-                onChange={(e) => setEditing({ ...editing, amount: e.target.value })}
-              />
-            </div>
-          </div>
-          <div style={T.formRow} className="form-row-2">
-            <div style={T.formGroup}>
-              <label style={T.formLabel}>Vendor</label>
-              <input
-                style={T.formInput}
-                placeholder="B&H, Adobe, Pixieset…"
-                value={editing.vendor}
-                onChange={(e) => setEditing({ ...editing, vendor: e.target.value })}
-              />
-            </div>
-            <div style={T.formGroup}>
-              <label style={T.formLabel}>Category</label>
-              <select
-                style={T.formInput}
-                value={editing.category}
-                onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-              >
-                {EXPENSE_CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div style={T.formGroup}>
-            <label style={T.formLabel}>Paid with (optional)</label>
-            <input
-              style={T.formInput}
-              placeholder="Business card, cash…"
-              value={editing.method}
-              onChange={(e) => setEditing({ ...editing, method: e.target.value })}
-            />
-          </div>
-          <div style={T.formGroup}>
-            <label style={T.formLabel}>Notes (optional)</label>
-            <textarea
-              style={T.formInput}
-              rows={2}
-              value={editing.notes}
-              onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-            />
-          </div>
-        </Modal>
-      )}
-    </div>
-  )
-}
-
 function SalesTax({ s, accounting, setAccounting, ready, onExport }) {
   const [filing, setFiling] = useState(null)
   const todayIso = today()
@@ -496,7 +303,7 @@ function SalesTax({ s, accounting, setAccounting, ready, onExport }) {
             Export CSV
           </button>
         </div>
-        <Table
+        <FinanceTable
           head={['Quarter', 'Gross receipts', 'Taxable sales', 'Non-taxable', 'Tax collected', 'Return due', 'Status']}
           align={['left', 'right', 'right', 'right', 'right', 'left', 'left']}
           rows={s.quarters.map((q) => {

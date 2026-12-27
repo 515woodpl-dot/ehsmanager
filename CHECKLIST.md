@@ -5,6 +5,15 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-27 — Expenses: what we made and spent (v2.9.0)
+
+- [x] Dashboard **Money** card: made, spent and kept for this month, last month or this year.
+- [x] **+ Add expense** on the dashboard and in Finances, with a required reason. The reason shows in
+      the list and in the CSV export.
+- [x] Finances totals say Made, Spent and Kept. New expenses use the local date, not UTC.
+
+---
+
 ## 2026-12-27 — Phone layout of Finances and Calendar (v2.8.3)
 
 - [x] Finances no longer runs off the side of a phone: tables become cards with a label over each
