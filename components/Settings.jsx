@@ -43,7 +43,7 @@ function Section({ title, subtitle, status, children }) {
     <section style={{ ...T.card, marginBottom: 18 }} className="settings-section">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
         <div>
-          <h2 style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontWeight: 400, fontSize: 19, margin: 0 }}>{title}</h2>
+          <h2 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 400, fontSize: 19, margin: 0 }}>{title}</h2>
           {subtitle && <p style={{ fontSize: 13, color: C.muted, margin: '4px 0 0', maxWidth: 620 }}>{subtitle}</p>}
         </div>
         {status !== undefined && <span className={status ? 'integration-ready' : 'integration-missing'}>{status ? 'Connected' : 'Setup required'}</span>}

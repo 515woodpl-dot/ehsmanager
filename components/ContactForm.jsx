@@ -66,7 +66,7 @@ export default function ContactFormSettings({ data, setData, toast }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }} className="contact-form-grid">
         {/* LEFT — Settings */}
         <div style={T.card}>
-          <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 17, marginBottom: 22 }}>Settings</div>
+          <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 17, marginBottom: 22 }}>Settings</div>
 
           <div style={T.formGroup}>
             <label style={T.formLabel}>New contact type</label>
@@ -131,7 +131,7 @@ export default function ContactFormSettings({ data, setData, toast }) {
 
         {/* RIGHT — Live preview */}
         <div style={T.card}>
-          <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 17, marginBottom: 22 }}>Preview</div>
+          <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 17, marginBottom: 22 }}>Preview</div>
           <FormPreview settings={form} />
         </div>
       </div>
@@ -139,7 +139,7 @@ export default function ContactFormSettings({ data, setData, toast }) {
       {/* Recent leads */}
       {data.leads?.length > 0 && (
         <div style={{ ...T.card, marginTop: 20 }}>
-          <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 17, marginBottom: 18 }}>Recent leads ({data.leads.length})</div>
+          <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 17, marginBottom: 18 }}>Recent leads ({data.leads.length})</div>
           {data.leads.map((lead, i) => (
             <div key={lead.id} style={{ ...T.dataRow, borderBottom: i === data.leads.length - 1 ? 'none' : `1px solid ${C.border}` }}>
               <div>
@@ -159,7 +159,7 @@ export default function ContactFormSettings({ data, setData, toast }) {
 function FormPreview({ settings }) {
   return (
     <div style={{ background: C.surface2, borderRadius: 10, padding: '24px 20px' }}>
-      {settings.formTitle && <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 20, marginBottom: 18, textAlign: 'center' }}>{settings.formTitle}</div>}
+      {settings.formTitle && <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 20, marginBottom: 18, textAlign: 'center' }}>{settings.formTitle}</div>}
       <div style={{ marginBottom: 14 }}>
         <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: C.muted, marginBottom: 5 }}>Full Name <span style={{ color: C.red }}>*</span></div>
         <div style={{ ...T.formInput, background: C.surface, color: C.faint, pointerEvents: 'none' }}>Your name</div>

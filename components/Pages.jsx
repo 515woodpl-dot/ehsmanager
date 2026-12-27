@@ -41,6 +41,25 @@ function MiniCalendar({ bookings, onOpen }) {
   </div>
 }
 
+// What is waiting on the studio, worst first. Each one opens the page where it is handled.
+function needsAttention(data) {
+  const today = new Date().toLocaleDateString('en-CA'), many = (n, one, more) => n === 1 ? one : more
+  const late = data.invoices.map(i => i.status !== 'paid' && nextInstallment(i)).filter(row => row && /^\d{4}-\d{2}-\d{2}/.test(row.due) && row.due.slice(0, 10) < today)
+  const toSign = data.contracts.filter(k => k.status === 'signed' && docTone('contract', k) !== 'done').length
+  const unsigned = data.contracts.filter(k => k.status === 'pending' && k.fields?.sentAt).length
+  const drafts = data.contracts.filter(k => k.status === 'pending' && !k.fields?.sentAt).length
+  const unread = data.messages.filter(m => m.unread).length
+  const inquiries = data.clients.filter(c => !c.archived && c.status === 'inquiry').length
+  return [
+    late.length > 0 && { view: 'invoices', tone: 'red', count: late.length, title: many(late.length, 'payment overdue', 'payments overdue'), detail: `${fmt$(late.reduce((sum, row) => sum + row.remaining, 0))} to collect` },
+    unread > 0 && { view: 'inbox', tone: 'rose', count: unread, title: many(unread, 'unread conversation', 'unread conversations'), detail: 'Clients waiting for a reply' },
+    toSign > 0 && { view: 'contracts', tone: 'purple', count: toSign, title: many(toSign, 'contract to countersign', 'contracts to countersign'), detail: 'The client has signed' },
+    inquiries > 0 && { view: 'projects', tone: 'blue', count: inquiries, title: many(inquiries, 'open inquiry', 'open inquiries'), detail: 'Not booked yet' },
+    unsigned > 0 && { view: 'contracts', tone: 'amber', count: unsigned, title: many(unsigned, 'contract unsigned', 'contracts unsigned'), detail: 'Waiting for the client' },
+    drafts > 0 && { view: 'contracts', tone: 'amber', count: drafts, title: many(drafts, 'contract not sent', 'contracts not sent'), detail: 'Send it to be signed' },
+  ].filter(Boolean)
+}
+
 // ── Dashboard ─────────────────────────────────────────────────────
 export function Dashboard({ data, setView, openClientCard }) {
   const totalRevenue = data.invoices.reduce((s, i) => s + i.paid, 0)
@@ -48,8 +67,34 @@ export function Dashboard({ data, setView, openClientCard }) {
   const active = data.clients.filter(c => !c.archived && c.status !== 'done').length
   const upcomingList = upcomingSessions(data)
   const upcoming = upcomingList.filter(b => b.status === 'confirmed').length
+  const next = upcomingList[0], attention = needsAttention(data)
+  const nextDate = next ? new Date(`${next.date}T00:00:00`) : null
+  const daysAway = next ? Math.round((nextDate - new Date(new Date().toDateString())) / 86400000) : 0
+  const openNext = () => { const client = data.clients.find(c => c.id === next.clientId || c.name === next.client); client && openClientCard ? openClientCard(client) : setView('calendar') }
   return (
     <div>
+      <div className="next-banner">
+        {next ? <>
+          <div className="next-banner-date"><strong>{nextDate.getDate()}</strong><span>{nextDate.toLocaleDateString('en-US', { month: 'short' })}</span></div>
+          <div className="next-banner-text">
+            <p>{daysAway === 0 ? 'Next session is today' : daysAway === 1 ? 'Next session is tomorrow' : `Next session in ${daysAway} days`}</p>
+            <h2>{next.client}</h2>
+            <span>{[nextDate.toLocaleDateString('en-US', { weekday: 'long' }), fmtTime(next.time), next.type, next.location].filter(Boolean).join(', ')}</span>
+          </div>
+          <button onClick={openNext}>Open client</button>
+        </> : <>
+          <div className="next-banner-text"><h2>No sessions coming up</h2><span>Booked sessions will show here.</span></div>
+          <button onClick={() => setView('calendar')}>Open calendar</button>
+        </>}
+      </div>
+      <section className="attention" aria-label="Needs your attention">
+        <h3>Needs your attention</h3>
+        {attention.length === 0 ? <p>You&apos;re all caught up.</p> : <div>
+          {attention.map(a => <button type="button" key={a.title} className={`attention-${a.tone}`} onClick={() => setView(a.view)}>
+            <i>{a.count}</i><span><strong>{a.title}</strong><small>{a.detail}</small></span><b aria-hidden="true">›</b>
+          </button>)}
+        </div>}
+      </section>
       <div className="dashboard-metric-grid metric-strip">
         {[
           { label: 'Revenue collected', value: fmt$(totalRevenue), sub: 'all time' },
@@ -57,7 +102,7 @@ export function Dashboard({ data, setView, openClientCard }) {
           { label: 'Active clients', value: active, sub: `of ${data.clients.filter(c => !c.archived).length} total` },
           { label: 'Sessions confirmed', value: upcoming, sub: 'upcoming' },
         ].map((m, i) => (
-          <button key={m.label} className="dashboard-metric-card" onClick={() => setView(i === 0 || i === 1 ? 'invoices' : i === 2 ? 'clients' : 'sessions')}>
+          <button key={m.label} className={`dashboard-metric-card tone-${i}`} onClick={() => setView(i === 0 || i === 1 ? 'invoices' : i === 2 ? 'clients' : 'sessions')}>
             <div style={T.metricLabel}>{m.label}</div>
             <div style={T.metricValue}>{m.value}</div>
             <div style={T.metricSub}>{m.sub}</div>
@@ -132,7 +177,7 @@ function buildSessionTypeBreakdown(clients, sessionTypes) {
   })).filter(x => x.value > 0)
 }
 
-const sessionTypePastels = ['#E8D7CF', '#D8E7DD', '#E8E0C8', '#DCE2F3', '#E7DDF0', '#F2DDDA', '#D7E7E8']
+const sessionTypePastels = ['#C8687A', '#6F9C84', '#D3A24C', '#6E8FC4', '#9A74B5', '#E39A98', '#5F9EA0']
 
 // ── Analytics ─────────────────────────────────────────────────────
 export function Analytics({ data }) {
@@ -146,7 +191,9 @@ export function Analytics({ data }) {
   useEffect(() => {
     if (typeof window === 'undefined') return
     const charts = []
+    let closed = false // the page can close, or its numbers change, before the chart code arrives
     import('chart.js/auto').then(({ default: Chart }) => {
+      if (closed) return
       const gridColor = C.border
       const baseOpts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: C.text, titleColor: '#fff', bodyColor: 'rgba(255,255,255,0.7)', padding: 10, cornerRadius: 8 } } }
 
@@ -159,10 +206,10 @@ export function Analytics({ data }) {
             labels: revenueData.map(m => m.label),
             datasets: [{
               data: revenueData.map(m => m.value),
-              borderColor: C.text,
-              backgroundColor: 'rgba(17,17,16,0.04)',
+              borderColor: C.brand,
+              backgroundColor: 'rgba(173,74,92,0.12)',
               fill: true, tension: 0.4, borderWidth: 1.5,
-              pointBackgroundColor: C.text, pointRadius: 3
+              pointBackgroundColor: C.brand, pointRadius: 3
             }]
           },
           options: {
@@ -187,7 +234,7 @@ export function Analytics({ data }) {
           type: 'bar',
           data: {
             labels: stages.map(s => s.label),
-            datasets: [{ data: vals, backgroundColor: C.surface3, borderRadius: 6, barThickness: 28 }]
+            datasets: [{ data: vals, backgroundColor: C.blush, borderRadius: 6, barThickness: 28 }]
           },
           options: {
             ...baseOpts,
@@ -224,7 +271,7 @@ export function Analytics({ data }) {
         }))
       }
     })
-    return () => charts.forEach(ch => ch.destroy())
+    return () => { closed = true; charts.forEach(ch => ch.destroy()) }
   }, [data.invoices, data.clients, data.stages, data.sessionTypes])
 
   const totalRevenue = data.invoices.reduce((s, i) => s + (i.paid || 0), 0)
@@ -391,7 +438,7 @@ export function Calendar({ data, setData, toast, openClientCard }) {
       {calView === 'month' ? (
         <div style={T.card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-            <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 18 }}>{cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
+            <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 18 }}>{cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <button style={T.btnSm} onClick={() => setCursor(new Date(y, mo - 1, 1))}>‹</button>
               <button style={T.btnSm} onClick={() => setCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Today</button>
@@ -413,7 +460,7 @@ export function Calendar({ data, setData, toast, openClientCard }) {
                   {blockedTimes.some(block => block.date === dateStr) && <div style={{ fontSize: 10, color: C.muted }}>Time blocked</div>}
                   {evts.map(e => {
                     const clientObj = data.clients.find(c => c.id === e.clientId || c.name === e.client)
-                    return <div key={e.id} onClick={event => { event.stopPropagation(); clientObj ? openClientCard(clientObj) : toggle(e.id) }} style={{ fontSize: 10, fontWeight: 500, background: e.status === 'confirmed' ? C.text : C.surface3, color: e.status === 'confirmed' ? '#fff' : C.muted, borderRadius: 4, padding: '2px 5px', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }} title={clientObj ? `Open ${e.client}'s project` : 'Click to toggle status'}>{e.client}</div>
+                    return <div key={e.id} onClick={event => { event.stopPropagation(); clientObj ? openClientCard(clientObj) : toggle(e.id) }} style={{ fontSize: 10, fontWeight: 500, background: e.status === 'confirmed' ? C.brand : C.surface3, color: e.status === 'confirmed' ? '#fff' : C.muted, borderRadius: 4, padding: '2px 5px', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }} title={clientObj ? `Open ${e.client}'s project` : 'Click to toggle status'}>{e.client}</div>
                   })}
                 </div>
               )
@@ -428,7 +475,7 @@ export function Calendar({ data, setData, toast, openClientCard }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                 <div style={{ width: 42, height: 42, borderRadius: 12, background: C.surface2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <div style={{ fontSize: 11, fontWeight: 500, color: C.faint, textTransform: 'uppercase' }}>{b.date ? new Date(b.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' }) : ''}</div>
-                  <div style={{ fontSize: 16, fontWeight: 400, fontFamily: "'DM Serif Display', Georgia, serif", color: C.text, lineHeight: 1.1 }}>{b.date ? new Date(b.date + 'T00:00:00').getDate() : '?'}</div>
+                  <div style={{ fontSize: 16, fontWeight: 400, fontFamily: "'Cormorant Garamond', Georgia, serif", color: C.text, lineHeight: 1.1 }}>{b.date ? new Date(b.date + 'T00:00:00').getDate() : '?'}</div>
                 </div>
                 <div><div style={{ fontWeight: 500 }}>{b.client}</div><div style={{ fontSize: 12, color: C.muted }}>{b.type} · {b.location} · {fmtTime(b.time)}</div></div>
               </div>

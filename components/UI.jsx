@@ -10,7 +10,7 @@ export function Splash({ children = '' }) {
 
 export function Toast({ msg, onDone }) {
   useEffect(() => { const id = setTimeout(onDone, 2600); return () => clearTimeout(id) }, [])
-  return <div style={T.toast}>✓ {msg}</div>
+  return <div className="app-toast" style={T.toast}>✓ {msg}</div>
 }
 
 export function Modal({ title, onClose, children, footer, wide, extraWide, zIndex }) {
@@ -110,7 +110,9 @@ export function Badge({ type, label }) {
 
 export function Avatar({ name, size = 36 }) {
   const initials = name ? name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase() : '?'
-  return <div style={T.avatar(size)}>{initials}</div>
+  const tones = [[C.brandSoft, C.brand], [C.greenBg, C.green], [C.amberBg, C.amber], [C.blueBg, C.blue], [C.purpleBg, C.purple]]
+  const [background, color] = tones[[...(name || '')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % tones.length]
+  return <div style={{ ...T.avatar(size), background, color, fontWeight: 600 }}>{initials}</div>
 }
 
 export function SearchBar({ value, onChange, placeholder = 'Search...' }) {

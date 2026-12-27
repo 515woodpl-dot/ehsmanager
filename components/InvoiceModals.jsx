@@ -348,9 +348,9 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {PAY_METHODS.map(opt => (
           <div key={opt.value} onClick={() => setMethod(opt.value)} role="radio" aria-checked={method === opt.value}
-            style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, border: `1.5px solid ${method === opt.value ? C.text : C.border}`, background: method === opt.value ? C.surface3 : C.surface, cursor: 'pointer' }}>
-            <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${method === opt.value ? C.text : C.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              {method === opt.value && <div style={{ width: 9, height: 9, borderRadius: '50%', background: C.text }} />}
+            style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, border: `1.5px solid ${method === opt.value ? C.brand : C.border}`, background: method === opt.value ? C.surface3 : C.surface, cursor: 'pointer' }}>
+            <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${method === opt.value ? C.brand : C.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {method === opt.value && <div style={{ width: 9, height: 9, borderRadius: '50%', background: C.brand }} />}
             </div>
             <div>
               <div style={{ fontWeight: 500, fontSize: 14 }}>{opt.value}</div>

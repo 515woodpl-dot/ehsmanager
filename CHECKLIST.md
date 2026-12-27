@@ -5,6 +5,24 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-27 — New manager look (v2.8.0)
+
+- [x] Colors and headings from elliesheartstrings.com: wine sidebar with icons, blush background,
+      rose buttons, Cormorant Garamond headings, colored client initials, new login screen.
+- [x] Dashboard: "next session" banner and colored summary tiles.
+- [x] Fonts now load on the manager (the CSS `@import` was missing from the live build).
+- [x] Client-facing pages use their own colors and were not edited.
+- [x] Dashboard "Needs your attention": overdue payments, unread messages, contracts to countersign,
+      unsent or unsigned contracts, open inquiries. Each opens its page.
+- [x] Menu grouped by task: Clients, Bookings, Money. Phones get a bottom bar (Home, Projects,
+      Calendar, Inbox, Menu) that hides while typing.
+- [x] Project board: a color per stage and client initials. Session Types, Sessions, Discounts and
+      Inbox moved to the new colors too.
+- [x] Analytics charts no longer break when the numbers change while the charts are loading.
+- [x] Owner approved the screenshots (2026-12-27).
+
+---
+
 ## 2026-12-02 — Google Calendar (v2.7.0)
 
 Same as 515 v2.19.0:

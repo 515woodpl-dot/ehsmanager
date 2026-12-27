@@ -148,7 +148,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
         <div className="card-modal-header" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '20px 28px', borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
           <Avatar name={client.name} size={42} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 20, fontWeight: 400, letterSpacing: '-0.3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{client.name}</div>
+            <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 20, fontWeight: 400, letterSpacing: '-0.3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{client.name}</div>
             <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{client.type} · {fmtDate(client.date)}</div>
           </div>
           <Badge type={client.status} label={stages.find(s => s.id === client.status)?.label || client.status} />
@@ -231,7 +231,7 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
           {/* RIGHT PANEL — Client details */}
           <div style={{ padding: '22px 26px', overflowY: 'auto' }} className={`card-modal-right${tab !== 'details' ? ' card-pane-hidden-mobile' : ''}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-              <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 17 }}>Client details</div>
+              <div style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 17 }}>Client details</div>
               {!editing
                 ? <button style={T.btnSm} onClick={startEditing}>Edit</button>
                 : <div style={{ display: 'flex', gap: 8 }}>
@@ -425,6 +425,8 @@ function NewProjectModal({ stages, sessionTypes, onAdd, onClose, onAddType }) {
 }
 
 // ── Board view ────────────────────────────────────────────────────
+const STAGE_TONES = [[C.purpleBg, C.purple], [C.blueBg, C.blue], [C.amberBg, C.amber], [C.greenBg, C.green]]
+
 function BoardView({ clients, stages, onCardClick, setData, toast }) {
   const [dragging, setDragging] = useState(null)
   const [over, setOver] = useState(null)
@@ -470,17 +472,17 @@ function BoardView({ clients, stages, onCardClick, setData, toast }) {
       {clients.filter(c => c.status === currentStage?.id).length === 0 && <div className="mobile-empty">No projects in {currentStage?.label}</div>}
     </div>
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stages.length}, minmax(200px, 1fr))`, gap: 10, alignItems: 'start', overflowX: 'auto', paddingBottom: 8 }} className="kanban-board">
-      {stages.map(stage => {
+      {stages.map((stage, index) => {
         const cards = clients.filter(c => c.status === stage.id)
         return (
           <div key={stage.id}
-            style={{ background: over === stage.id ? C.purpleBg : C.surface2, borderRadius: 12, padding: 12, minHeight: 100, border: `1px solid ${over === stage.id ? C.purple : C.border}`, transition: 'all 0.15s' }}
+            style={{ background: over === stage.id ? C.purpleBg : STAGE_TONES[index % STAGE_TONES.length][0], borderRadius: 14, padding: 12, minHeight: 100, border: `1px solid ${over === stage.id ? C.purple : C.border}`, transition: 'all 0.15s' }}
             onDragOver={e => { e.preventDefault(); setOver(stage.id) }}
             onDragLeave={() => setOver(null)}
             onDrop={e => drop(e, stage.id)}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: C.muted, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{stage.label}</span>
-              <span style={{ fontSize: 11, color: C.faint, fontWeight: 500 }}>{cards.length}</span>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: STAGE_TONES[index % STAGE_TONES.length][1] }}>{stage.label}</span>
+              <span style={{ fontSize: 12, color: STAGE_TONES[index % STAGE_TONES.length][1], fontWeight: 600, background: '#fff', borderRadius: 10, padding: '1px 8px' }}>{cards.length}</span>
             </div>
             {cards.map(c => (
               <div key={c.id}
@@ -491,10 +493,12 @@ function BoardView({ clients, stages, onCardClick, setData, toast }) {
                 style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '12px 13px', marginBottom: 8, cursor: 'pointer', opacity: dragging?.id === c.id ? 0.35 : 1, transition: 'box-shadow 0.12s' }}
                 onMouseEnter={e => e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)'}
                 onMouseLeave={e => e.currentTarget.style.boxShadow = 'none'}>
-                <div style={{ fontWeight: 500, fontSize: 13.5, marginBottom: 3 }}>{c.name}</div>
-                <div style={{ fontSize: 12, color: C.muted }}>{c.type}</div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 9, fontSize: 11, color: C.faint }}>
-                  <span>{fmtDate(c.date)}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Avatar name={c.name} size={32} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13.5, overflowWrap: 'anywhere' }}>{c.name}</div>
+                    <div style={{ fontSize: 12, color: C.muted }}>{c.type} · {fmtDate(c.date)}</div>
+                  </div>
                 </div>
               </div>
             ))}

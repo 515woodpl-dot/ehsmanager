@@ -47,16 +47,15 @@ export default function Login() {
         <title>EHS Studio Manager</title>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet" />
       </Head>
-      <div className="login-shell" style={{ minHeight: '100dvh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: "'DM Sans', sans-serif" }}>
+      <div className="login-shell" style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: "'DM Sans', sans-serif" }}>
         <div style={{ width: '100%', maxWidth: 400 }}>
 
           {/* Logo */}
-          <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 28, color: C.text, letterSpacing: '-0.5px' }}>EHS Studio</div>
-            <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 28, color: C.text, letterSpacing: '-0.5px', marginTop: -4 }}>Manager</div>
-            <div style={{ fontSize: 12, color: C.faint, marginTop: 6, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Photography CRM</div>
+          <div className="login-brand">
+            <strong>Ellie&apos;s Heartstrings</strong>
+            <span>Studio Manager</span>
           </div>
 
           {/* Card */}
@@ -109,9 +108,7 @@ export default function Login() {
             </button>
           </div>
 
-          <div style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: C.faint }}>
-            Ellie&apos;s Heartstrings Photography
-          </div>
+          <div className="login-foot">Family, maternity and newborn photography in Linden, NJ</div>
         </div>
       </div>
     </>

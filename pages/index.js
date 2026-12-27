@@ -51,7 +51,7 @@ function GlobalSearch({ data, setView }) {
     <div style={{ flex: 1, position: 'relative' }} ref={ref}>
       <span style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: C.faint, fontSize: 14, pointerEvents: 'none' }}>⌕</span>
       <input
-        style={{ ...T.formInput, paddingLeft: 32, paddingRight: q ? 32 : 12, background: C.surface2, fontSize: 13.5 }}
+        style={{ ...T.formInput, paddingLeft: 32, paddingRight: q ? 32 : 12, background: C.surface, fontSize: 13.5 }}
         placeholder="Search clients, invoices, bookings..."
         value={q} onChange={e => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)}
       />
@@ -80,89 +80,96 @@ function GlobalSearch({ data, setView }) {
   )
 }
 
+// ── Nav icons ─────────────────────────────────────────────────────
+const NAV_ICONS = {
+  dashboard: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  analytics: 'M4 20V11M10 20V4M16 20v-7M3 20h18',
+  finances: 'M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.3 9 2.2 9 6.5 0 2-1.9 3.3-4.6 3.3-2.3 0-4-.9-4.8-2.4',
+  projects: 'M3 6h6l2 2h10v11H3z',
+  clients: 'M12 20s-8-4.6-8-10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.6C20 15.4 12 20 12 20z',
+  contacts: 'M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 5a3 3 0 0 1 0 6M18 15c2.2.5 3.5 2.4 3.5 5',
+  sessiontypes: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  sessions: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  discounts: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01',
+  invoices: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  contracts: 'M6 3h9l4 4v14H6zM14 3v5h5M9 16c1-3 2-3 3 0s2 0 3-1',
+  inbox: 'M3 6h18v13H3zM3 7l9 7 9-7',
+  contactform: 'M5 4h14v17H5zM9 3h6v3H9zM9 11h6M9 15h4',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+}
+const NavIcon = ({ id }) => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={NAV_ICONS[id]} /></svg>
+
+// Grouped by the job being done, not one long list.
+const NAV_GROUPS = [
+  ['', [['dashboard', 'Dashboard'], ['inbox', 'Inbox'], ['calendar', 'Calendar']]],
+  ['Clients', [['projects', 'Projects'], ['clients', 'Clients'], ['contacts', 'Contacts'], ['contactform', 'Contact Form']]],
+  ['Bookings', [['sessions', 'Sessions'], ['sessiontypes', 'Session Types'], ['discounts', 'Discounts']]],
+  ['Money', [['invoices', 'Invoices'], ['contracts', 'Contracts'], ['finances', 'Finances'], ['analytics', 'Analytics']]],
+  ['', [['settings', 'Settings']]],
+]
+// Phones: the four pages used most stay one tap away, and Menu opens the rest.
+const PHONE_TABS = [['dashboard', 'Home'], ['projects', 'Projects'], ['calendar', 'Calendar'], ['inbox', 'Inbox']]
+
+function PhoneTabs({ active, setActive, unread, onMenu }) {
+  const inMenu = !PHONE_TABS.some(([id]) => id === active)
+  return (
+    <nav className="phone-tabs" aria-label="Main pages">
+      {PHONE_TABS.map(([id, label]) => (
+        <button type="button" key={id} className={active === id ? 'active' : ''} aria-current={active === id ? 'page' : undefined} onClick={() => { setActive(id); window.scrollTo(0, 0) }}>
+          <NavIcon id={id} /><span>{label}</span>
+          {id === 'inbox' && unread > 0 && <i aria-label={`${unread} unread`}>{unread}</i>}
+        </button>
+      ))}
+      <button type="button" className={inMenu ? 'active' : ''} onClick={onMenu}><NavIcon id="menu" /><span>Menu</span></button>
+    </nav>
+  )
+}
+
 // ── Sidebar ───────────────────────────────────────────────────────
 function Sidebar({ active, setActive, unread, open, onClose, user, onSignOut }) {
-  const nav1 = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'analytics', label: 'Analytics' },
-    { id: 'finances', label: 'Finances' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'clients', label: 'Clients' },
-    { id: 'contacts', label: 'Contacts' },
-  ]
-  const nav2 = [
-    { id: 'sessiontypes', label: 'Session Types' },
-    { id: 'sessions', label: 'Sessions' },
-    { id: 'calendar', label: 'Calendar' },
-    { id: 'discounts', label: 'Discounts' },
-    { id: 'invoices', label: 'Invoices' },
-    { id: 'contracts', label: 'Contracts' },
-    { id: 'inbox', label: 'Inbox', badge: unread },
-    { id: 'contactform', label: 'Contact Form' },
-    { id: 'settings', label: 'Settings' },
-  ]
-
   const handleNav = (id) => { setActive(id); onClose() }
 
   return (
     <>
       {/* Mobile backdrop */}
       <div onClick={onClose} className={`mobile-backdrop${open ? ' mobile-backdrop-open' : ''}`} />
-      <div style={{
-        width: 220,
-        background: C.surface,
-        borderRight: `1px solid ${C.border}`,
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'fixed',
-        top: 0, left: 0, bottom: 0,
-        zIndex: 30,
-        transition: 'transform 0.25s ease',
-      }}
-        className={`sidebar-nav${open ? ' sidebar-open' : ''}`}
-      >
+      <div className={`sidebar-nav${open ? ' sidebar-open' : ''}`}>
         {/* Logo */}
-        <div style={{ padding: '24px 22px 18px', borderBottom: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div className="side-brand">
           <div>
-            <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 17, color: C.text, letterSpacing: '-0.2px', lineHeight: 1.2 }}>EHS Studio</div>
-            <div style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 17, color: C.text, letterSpacing: '-0.2px' }}>Manager</div>
-            <div style={{ fontSize: 10, color: C.faint, marginTop: 3, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Photography CRM</div>
+            <strong>Ellie&apos;s Heartstrings</strong>
+            <span>Studio Manager</span>
           </div>
           {/* Mobile close button */}
-          <button onClick={onClose} className="mobile-close-btn" style={{ display: 'none', background: 'none', border: 'none', fontSize: 20, color: C.muted, cursor: 'pointer', padding: 4 }}>×</button>
+          <button onClick={onClose} className="mobile-close-btn" aria-label="Close menu">×</button>
         </div>
 
-        <div style={{ flex: 1, padding: '8px 0', overflowY: 'auto' }}>
-          <div style={T.navSection}>Overview</div>
-          {nav1.map(n => (
-            <div key={n.id} style={T.navItem(active === n.id)} onClick={() => handleNav(n.id)}
-              onMouseEnter={e => { if (active !== n.id) e.currentTarget.style.background = C.surface2 }}
-              onMouseLeave={e => { if (active !== n.id) e.currentTarget.style.background = 'transparent' }}>
-              {n.label}
+        <nav className="side-scroll">
+          {NAV_GROUPS.map(([title, items]) => (
+            <div key={items[0][0]} className="side-group">
+              {title && <div className="side-section">{title}</div>}
+              {items.map(([id, label]) => (
+                <button type="button" key={id} className={`side-item${active === id ? ' active' : ''}`} aria-current={active === id ? 'page' : undefined} onClick={() => handleNav(id)}>
+                  <NavIcon id={id} />
+                  <span style={{ flex: 1 }}>{label}</span>
+                  {id === 'inbox' && unread > 0 && <span style={T.navBadge}>{unread}</span>}
+                </button>
+              ))}
             </div>
           ))}
-          <div style={T.navSection}>Workflow</div>
-          {nav2.map(n => (
-            <div key={n.id} style={T.navItem(active === n.id)} onClick={() => handleNav(n.id)}
-              onMouseEnter={e => { if (active !== n.id) e.currentTarget.style.background = C.surface2 }}
-              onMouseLeave={e => { if (active !== n.id) e.currentTarget.style.background = 'transparent' }}>
-              <span style={{ flex: 1 }}>{n.label}</span>
-              {n.badge > 0 && <span style={T.navBadge}>{n.badge}</span>}
-            </div>
-          ))}
-        </div>
+        </nav>
 
-        <div style={{ padding: '14px 16px', borderTop: `1px solid ${C.border}` }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 6px', borderRadius: 8 }}>
-            <div style={{ width: 30, height: 30, borderRadius: '50%', background: C.text, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 500, flexShrink: 0 }}>
-              {user ? user.email.slice(0,2).toUpperCase() : 'EH'}
-            </div>
+        <div className="side-foot">
+          <div className="side-user">
+            <div className="side-avatar">{user ? user.email.slice(0,2).toUpperCase() : 'EH'}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12, fontWeight: 500, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user ? user.email : 'Ellie Heartstrings'}</div>
-              <button onClick={onSignOut} style={{ background: 'none', border: 'none', padding: 0, fontSize: 11, color: C.faint, cursor: 'pointer', fontFamily: 'inherit' }}>Sign out</button>
+              <div className="side-email">{user ? user.email : 'Ellie Heartstrings'}</div>
+              <button onClick={onSignOut}>Sign out</button>
             </div>
           </div>
-          <div title="App version · build · date" style={{ fontSize: 11, color: C.faint, padding: '2px 6px 0', letterSpacing: '0.02em' }}>{versionLabel()}</div>
+          <div title="App version · build · date" className="side-version">{versionLabel()}</div>
         </div>
       </div>
 
@@ -193,7 +200,7 @@ function Sidebar({ active, setActive, unread, open, onClose, user, onSignOut }) 
             pointer-events: auto;
             visibility: visible;
           }
-          .mobile-close-btn { display: block !important; }
+          .sidebar-nav .mobile-close-btn { display: block; }
         }
         @media (min-width: 769px) {
           .mobile-backdrop { display: none; }
@@ -457,20 +464,12 @@ export default function Home() {
         <title>EHS Studio Manager</title>
       </Head>
 
-      <div style={{ display: 'flex', minHeight: '100vh', background: C.bg }}>
+      <div className="studio" style={{ display: 'flex', minHeight: '100vh', background: C.bg }}>
         <Sidebar active={view} setActive={setActiveView} unread={unread} open={sidebarOpen} onClose={() => setSidebarOpen(false)} user={user} onSignOut={handleSignOut} />
 
-        <div className="layout-main" style={{ marginLeft: 220, flex: 1, padding: '36px 44px', minHeight: '100vh' }}>
+        <div className="layout-main" style={{ marginLeft: 232, flex: 1, padding: '28px 40px', minHeight: '100vh' }}>
           {/* Topbar */}
           <div className="topbar-wrap" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32 }}>
-            {/* Hamburger — mobile only */}
-            <button
-              className="hamburger-btn"
-              onClick={() => setSidebarOpen(true)}
-              style={{ display: 'none', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px', fontSize: 20, color: C.text, lineHeight: 1, flexShrink: 0 }}
-            >
-              ☰
-            </button>
             <GlobalSearch data={data} setView={setActiveView} />
             <button type="button" className="reload-btn" title="Reload to get the latest version" aria-label="Reload app" disabled={reloading}
               onClick={async () => {
@@ -498,13 +497,13 @@ export default function Home() {
           {views[view] || views.dashboard}
         </div>
 
+        <PhoneTabs active={view} setActive={setActiveView} unread={unread} onMenu={() => setSidebarOpen(true)} />
         {toastMsg && <Toast msg={toastMsg} onDone={() => setToastMsg(null)} />}
         {calendarCardModal && <CardModal client={calendarCardModal} stages={data.stages || []} sessionTypes={data.sessionTypes || []} data={data} setData={setData} onClose={() => setCalendarCardModal(null)} toast={toast} />}
       </div>
 
       <style>{`
         @media (max-width: 768px) {
-          .hamburger-btn { display: block !important; }
           .layout-main {
             margin-left: 0 !important;
             padding: 16px !important;

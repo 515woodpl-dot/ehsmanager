@@ -259,7 +259,7 @@ function ContactModal({ contact, projects, busy, onSave, onDelete, onCreateProje
         <button style={T.btnPrimary} disabled={busy} onClick={() => onSave(form)}>{busy ? 'Saving…' : isNew ? 'Add contact' : 'Save'}</button>
       </>}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-        {CONTACT_TYPES.map(t => <button key={t.id} type="button" onClick={() => setForm({ ...form, type: t.id })} style={{ ...T.btnSm, ...(form.type === t.id ? { background: C.text, color: '#fff', borderColor: C.text } : {}) }}>{t.label}</button>)}
+        {CONTACT_TYPES.map(t => <button key={t.id} type="button" onClick={() => setForm({ ...form, type: t.id })} style={{ ...T.btnSm, ...(form.type === t.id ? { background: C.brand, color: '#fff', borderColor: C.brand } : {}) }}>{t.label}</button>)}
       </div>
       {row(<>{field('first_name', 'First name', { input: { autoFocus: isNew } })}{field('last_name', 'Last name')}</>)}
       {row(<>{field('email', 'Email', { input: { type: 'email', autoCapitalize: 'off' } })}{field('phone', 'Phone', { input: { type: 'tel' } })}</>)}

@@ -133,7 +133,7 @@ export function LineItemBuilder({ value, onChange, catalog = [] }) {
           {/* Total */}
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0' }}>
             <span style={{ fontSize: 15, fontWeight: 600 }}>Total</span>
-            <span style={{ fontFamily: "'DM Serif Display', Georgia, serif", fontSize: 22, letterSpacing: '-0.4px' }}>{fmt$(total)}</span>
+            <span style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 22, letterSpacing: '-0.4px' }}>{fmt$(total)}</span>
           </div>
         </div>
       </div>

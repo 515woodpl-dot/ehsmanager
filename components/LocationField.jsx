@@ -38,7 +38,7 @@ export function LocationField({ value, onChange, inputStyle = T.formInput, place
   const [other, setOther] = useState(!isStudio)
   // Fill the studio address once it has loaded, so an untouched field saves it.
   useEffect(() => { if (!other && value !== studio) onChange(studio) }, [studio, other])
-  const pill = active => ({ ...T.btnSm, padding: '7px 12px', fontSize: 13, ...(active ? { background: C.text, color: '#fff', borderColor: C.text } : {}) })
+  const pill = active => ({ ...T.btnSm, padding: '7px 12px', fontSize: 13, ...(active ? { background: C.brand, color: '#fff', borderColor: C.brand } : {}) })
   return (
     <div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
