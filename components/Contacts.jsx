@@ -14,12 +14,12 @@ import {
   parseContactsCsv,
   planImport,
 } from '../lib/contacts'
+import { uid } from '../lib/format'
 
 // Contacts: everyone the studio deals with (clients, leads, others). Separate
 // from projects; every project's person is added here automatically (database
 // trigger, migration 018). Import/Export use Pixieset's CSV columns.
 const PAGE = 60
-const uid = () => crypto.randomUUID()
 const day = (iso) =>
   iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 const TYPE_STYLE = {

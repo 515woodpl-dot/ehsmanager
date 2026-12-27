@@ -295,7 +295,3 @@ export function SearchBar({ value, onChange, placeholder = 'Search...' }) {
     </div>
   )
 }
-
-export function Divider({ margin = '20px 0' }) {
-  return <div style={{ height: 1, background: C.border, margin }} />
-}

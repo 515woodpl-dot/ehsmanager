@@ -4,14 +4,7 @@ import { CONTRACT_TEMPLATE, fillContract, highlightValues } from '../lib/contrac
 import ContractDocument from './ContractDocument'
 import { askConfirm, notify } from './UI'
 import { LocationField, studioAddressNow } from './LocationField'
-
-const uid = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0
-        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-      })
+import { uid } from '../lib/format'
 
 function Field({ label, children, hint }) {
   return (

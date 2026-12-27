@@ -3,29 +3,17 @@ import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
 import { Modal, askConfirm } from './UI'
 import { LocationField, studioAddressNow } from './LocationField'
-import { LineItemBuilder, calcTotal } from './LineItemBuilder'
+import { LineItemBuilder } from './LineItemBuilder'
 import { DEFAULT_ACCOUNTING } from '../lib/accounting'
 import ContractBuilder from './ContractBuilder'
 import ContractDocument from './ContractDocument'
 import { contractHighlights } from '../lib/contractTemplate'
 import SignaturePad from './SignaturePad'
 import { Overlay, Header, SendEmailModal } from './InvoiceModals'
-import { nextInvoiceNumber, invoiceLabel } from '../lib/invoices'
+import { nextInvoiceNumber, invoiceLabel, lineItemTotals } from '../lib/invoices'
 import { buildItemCatalog, nextQuoteNumber, quoteLabel } from '../lib/documents'
+import { fmtLongDate, fmtMoney, uid } from '../lib/format'
 
-const uid = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0
-        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-      })
-const fmt$ = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fmtLongDate = (iso) => {
-  if (!iso) return ''
-  const d = new Date(iso + 'T00:00:00')
-  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-}
 const firstName = (name) => (name || '').split(/\s+/)[0] || 'there'
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const todayShort = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -121,7 +109,7 @@ export function QuoteModal({ client: clientProp, quote, data, setData, toast, on
   })
   const [validUntil, setValidUntil] = useState(quote?.validUntil || '')
   const [sendFor, setSendFor] = useState(null)
-  const total = calcTotal(lineData)
+  const total = lineItemTotals(lineData).total
   const accepted = quote?.status === 'accepted'
   const linkedInvoice = quote?.invoiceId ? data.invoices.find((i) => i.id === quote.invoiceId) : null
 
@@ -163,7 +151,7 @@ export function QuoteModal({ client: clientProp, quote, data, setData, toast, on
   // Accepting a quote turns it into an unpaid invoice with the same items.
   const accept = async () => {
     if (
-      !(await askConfirm(`Mark quote ${quoteLabel(quote)} as accepted and create an invoice for ${fmt$(total)}?`, {
+      !(await askConfirm(`Mark quote ${quoteLabel(quote)} as accepted and create an invoice for ${fmtMoney(total)}?`, {
         title: 'Accept quote?',
         confirmLabel: 'Accept & invoice',
       }))
@@ -223,7 +211,7 @@ export function QuoteModal({ client: clientProp, quote, data, setData, toast, on
         }
         sentToast={`Quote ${quoteLabel(sendFor)} emailed`}
         initialSubject={`Your quote ${quoteLabel(sendFor)} is ready`}
-        initialMessage={`Hi ${firstName(clientName)},\n\nThank you for your interest! Here is your quote ${quoteLabel(sendFor)} for ${fmt$(sendFor.amount)}.${valid}\n\nClick the button below to review it. If everything looks good, you can accept it right there and your invoice will be created automatically.`}
+        initialMessage={`Hi ${firstName(clientName)},\n\nThank you for your interest! Here is your quote ${quoteLabel(sendFor)} for ${fmtMoney(sendFor.amount)}.${valid}\n\nClick the button below to review it. If everything looks good, you can accept it right there and your invoice will be created automatically.`}
         buttonLabel="View & accept quote"
       />
     )
@@ -289,7 +277,7 @@ export function QuoteModal({ client: clientProp, quote, data, setData, toast, on
           </button>
         )}
         <button style={T.btnPrimary} onClick={() => save()}>
-          {isEdit ? 'Save changes' : 'Create quote'} · {fmt$(total)}
+          {isEdit ? 'Save changes' : 'Create quote'} · {fmtMoney(total)}
         </button>
       </div>
     </Overlay>

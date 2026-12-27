@@ -18,7 +18,6 @@ export default async function handler(req, res) {
   const auth = await requireUser(req, res)
   if (!auth) return
   const bizName = auth.config.branding.businessName
-  const ownerName = (auth.config.branding.ownerName || '').split(' ')[0] || bizName
 
   const contractId = req.body?.contract?.id
   if (!contractId) return res.status(400).json({ error: 'Missing contract ID' })

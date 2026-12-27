@@ -1,16 +1,10 @@
 import Head from 'next/head'
 import { googleFontHref } from '../lib/theme'
-
-export const fmt$ = (n) =>
-  '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const fmtDate = (iso) => {
-  if (!iso) return '—'
-  const d = new Date(iso + 'T00:00:00')
-  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-}
+import { lineItemTotals } from '../lib/invoices'
+import { fmtMoney } from '../lib/format'
 
 // Normalises stored line items (array or { items, discount, tax, notes })
-// into display rows and totals, mirroring calcTotal in LineItemBuilder.
+// into display rows and totals.
 export function summariseLineItems(lineItems) {
   const details = Array.isArray(lineItems) ? { items: lineItems } : lineItems || {}
   const items = (details.items || [])
@@ -22,13 +16,7 @@ export function summariseLineItems(lineItems) {
       qty: Math.max(0, Number(item.qty) || 0),
       price: Math.max(0, Number(item.price) || 0),
     }))
-  const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0)
-  const discountValue = Math.max(0, Number(details.discount) || 0)
-  const discount = Math.min(
-    subtotal,
-    details.discountType === '$' ? discountValue : (subtotal * Math.min(discountValue, 100)) / 100,
-  )
-  const tax = ((subtotal - discount) * Math.max(0, Number(details.tax) || 0)) / 100
+  const { subtotal, discount, tax } = lineItemTotals({ ...details, items })
   return { items, subtotal, discount, tax, notes: String(details.notes || '') }
 }
 
@@ -52,8 +40,8 @@ export function LineItemsTable({ items }) {
               {item.description && <p>{item.description}</p>}
             </td>
             <td className="num">{item.qty}</td>
-            <td className="num">{fmt$(item.price)}</td>
-            <td className="num">{fmt$(item.qty * item.price)}</td>
+            <td className="num">{fmtMoney(item.price)}</td>
+            <td className="num">{fmtMoney(item.qty * item.price)}</td>
           </tr>
         ))}
       </tbody>

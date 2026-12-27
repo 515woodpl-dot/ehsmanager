@@ -1,25 +1,13 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { QuoteModal, ContractModal, QuestionnaireModal, SessionModal, MessageModal, copyChatLink } from './ActionModals'
-import { T, C, badge } from '../lib/tokens'
+import { T, C } from '../lib/tokens'
 import { Modal, Badge, Avatar, Seg, ConfirmModal } from './UI'
 import { removeClient, isInvoicePaid } from '../lib/data'
 import { InvoiceModal } from './InvoiceModals'
 import { ShareLinksModal } from './ServiceLinks'
 import { invoiceLabel } from '../lib/invoices'
 import { docTone, quoteLabel } from '../lib/documents'
-
-const uid = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0
-        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-      })
-const fmtDate = (iso) => {
-  if (!iso) return 'TBD'
-  const d = new Date(iso + 'T00:00:00')
-  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
+import { fmtDate, uid } from '../lib/format'
 
 // ── Action Item (left panel of card modal) ────────────────────────
 function ActionItem({ icon, title, subtitle, onClick, color = C.text }) {
@@ -191,6 +179,18 @@ function CardModal({ client: clientProp, stages, sessionTypes, data, setData, on
     }, 450)
     return () => clearTimeout(timer)
   }, [client.id, client.notes, liveNotes, setData])
+
+  // Closing the card straight after typing must not lose the last words.
+  const unsaved = useRef(null)
+  unsaved.current = liveNotes === (client.notes || '') ? null : { id: client.id, notes: liveNotes }
+  useEffect(
+    () => () => {
+      const last = unsaved.current
+      if (last)
+        setData((d) => ({ ...d, clients: d.clients.map((c) => (c.id === last.id ? { ...c, notes: last.notes } : c)) }))
+    },
+    [setData],
+  )
 
   const archive = () => {
     setData((d) => ({ ...d, clients: d.clients.map((c) => (c.id === client.id ? { ...c, archived: true } : c)) }))

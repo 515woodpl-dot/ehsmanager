@@ -12,8 +12,8 @@ import {
   yearsWithActivity,
   toDate,
 } from '../lib/accounting'
+import { uid } from '../lib/format'
 
-const uid = () => crypto.randomUUID()
 const today = () => new Date().toISOString().slice(0, 10)
 const fmtDay = (iso) => {
   const d = toDate(iso)
@@ -556,8 +556,9 @@ function SalesTax({ s, accounting, setAccounting, ready, onExport }) {
                 <button
                   style={{ ...T.btn, color: C.red, marginRight: 'auto' }}
                   onClick={() => {
-                    const { [filing.key]: _, ...rest } = accounting.filings
-                    setAccounting({ filings: rest })
+                    const filings = { ...accounting.filings }
+                    delete filings[filing.key]
+                    setAccounting({ filings })
                     setFiling(null)
                   }}
                 >

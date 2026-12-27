@@ -2,6 +2,7 @@ import { emailWrap, sendStudioEmail, signOffHtml } from '../../lib/email'
 import { requireUser } from '../../lib/api-auth'
 import { createInvoiceToken } from '../../lib/signingTokens'
 import { invoiceFromRow, payableOptions, paymentSchedule } from '../../lib/invoices'
+import { fmtLongDate } from '../../lib/format'
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -17,7 +18,6 @@ export default async function handler(req, res) {
   const auth = await requireUser(req, res)
   if (!auth) return
   const bizName = auth.config.branding.businessName
-  const ownerName = (auth.config.branding.ownerName || '').split(' ')[0] || bizName
 
   const invoiceId = req.body?.invoice?.id
   if (!invoiceId) return res.status(400).json({ error: 'Missing invoice ID' })
@@ -44,13 +44,9 @@ export default async function handler(req, res) {
   const clientEmail = client.email
   const clientName = client.name
 
-  const pct = invoice.amount > 0 ? Math.round((invoice.paid / invoice.amount) * 100) : 0
   const owing = invoice.amount - invoice.paid
   const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })
-  const fmtDate = (iso) =>
-    iso
-      ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      : 'TBD'
+  const dueDate = (iso) => fmtLongDate(iso, 'TBD')
 
   const plan = paymentSchedule(invoiceFromRow(row))
   const dueNow = payableOptions(invoiceFromRow(row))[0] || null
@@ -59,7 +55,7 @@ export default async function handler(req, res) {
       ? plan
           .map(
             (p) =>
-              `<div class="box-row"><span class="label">${escapeHtml(p.label)}${p.due ? ` · due ${fmtDate(p.due)}` : ''}</span><span class="value">${p.status === 'paid' ? 'Paid' : fmt(p.remaining)}</span></div>`,
+              `<div class="box-row"><span class="label">${escapeHtml(p.label)}${p.due ? ` · due ${dueDate(p.due)}` : ''}</span><span class="value">${p.status === 'paid' ? 'Paid' : fmt(p.remaining)}</span></div>`,
           )
           .join('')
       : ''
@@ -97,7 +93,7 @@ export default async function handler(req, res) {
         .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br/>')}</p>`)
         .join('')
     : `<p>Hi ${escapeHtml(clientName || 'there')},</p>
-    <p>Please find your invoice details below. ${invoice.status !== 'paid' ? (dueNow ? `${plan.length > 1 ? `Your ${escapeHtml(dueNow.label.toLowerCase())} of ` : ''}${fmt(dueNow.amount)} is due${dueNow.due ? ' by ' + fmtDate(dueNow.due) : ''}.` : '') : 'Thank you for your payment!'}</p>`
+    <p>Please find your invoice details below. ${invoice.status !== 'paid' ? (dueNow ? `${plan.length > 1 ? `Your ${escapeHtml(dueNow.label.toLowerCase())} of ` : ''}${fmt(dueNow.amount)} is due${dueNow.due ? ' by ' + dueDate(dueNow.due) : ''}.` : '') : 'Thank you for your payment!'}</p>`
   const customSubject =
     typeof req.body?.subject === 'string'
       ? req.body.subject
@@ -115,7 +111,7 @@ export default async function handler(req, res) {
     ${
       dueNow
         ? `<p style="margin:16px 0 0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9B9B98;">${plan.length > 1 ? `Due now · ${escapeHtml(dueNow.label)}` : 'Amount due'}</p>
-    <div class="amount">${fmt(dueNow.amount)}</div>${dueNow.due ? `<p>Due by ${fmtDate(dueNow.due)}</p>` : ''}`
+    <div class="amount">${fmt(dueNow.amount)}</div>${dueNow.due ? `<p>Due by ${dueDate(dueNow.due)}</p>` : ''}`
         : `<div class="amount">${fmt(invoice.amount)}</div><p>Paid in full — thank you!</p>`
     }
 

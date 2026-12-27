@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
-import { LineItemBuilder, calcTotal } from './LineItemBuilder'
+import { LineItemBuilder } from './LineItemBuilder'
 import {
   applyPayment,
   invoiceLabel,
@@ -10,25 +10,14 @@ import {
   nextInvoiceNumber,
   normaliseSchedule,
   paymentSchedule,
+  lineItemTotals,
 } from '../lib/invoices'
 import { buildItemCatalog } from '../lib/documents'
-import { askConfirm, Modal } from './UI'
+import { askConfirm } from './UI'
 import { DEFAULT_ACCOUNTING } from '../lib/accounting'
 import { ServiceLinkModal } from './ServiceLinks'
+import { fmtLongDate, fmtMoney, uid } from '../lib/format'
 
-const uid = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0
-        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-      })
-const fmt$ = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fmtLongDate = (iso) => {
-  if (!iso) return ''
-  const d = new Date(iso + 'T00:00:00')
-  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-}
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function Overlay({ onClose, children, maxWidth = 860 }) {
@@ -122,7 +111,7 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
   const client = data.clients.find((c) => c.id === clientId) || (clientProp?.id === clientId ? clientProp : null)
   const clientName = client?.name || invoice?.client || ''
   const pickClient = !clientProp && !isEdit
-  const total = calcTotal(lineData)
+  const total = lineItemTotals(lineData).total
 
   const save = ({ thenSend = false } = {}) => {
     if (!clientName) {
@@ -173,7 +162,7 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
   const remove = async () => {
     if (
       !(await askConfirm(
-        `Delete ${invoiceLabel(invoice)}?${Number(invoice.paid) > 0 ? ` It has ${fmt$(invoice.paid)} in payments, which will disappear from Finances and your tax reports. Only delete it if the money was refunded or it was a test.` : ''} This cannot be undone.`,
+        `Delete ${invoiceLabel(invoice)}?${Number(invoice.paid) > 0 ? ` It has ${fmtMoney(invoice.paid)} in payments, which will disappear from Finances and your tax reports. Only delete it if the money was refunded or it was a test.` : ''} This cannot be undone.`,
       ))
     )
       return
@@ -264,7 +253,7 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
             fontSize: 13,
           }}
         >
-          {fmt$(invoice.paid)} has already been paid on this invoice. Changing the items updates the balance due.
+          {fmtMoney(invoice.paid)} has already been paid on this invoice. Changing the items updates the balance due.
         </div>
       )}
 
@@ -304,7 +293,7 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
                   background: C.surface,
                 }}
               >
-                {invoiceLabel(i)} · {fmt$(i.amount)} ·{' '}
+                {invoiceLabel(i)} · {fmtMoney(i.amount)} ·{' '}
                 <span style={{ color: i.status === 'paid' ? C.green : i.status === 'partial' ? C.amber : C.red }}>
                   {i.status}
                 </span>
@@ -357,7 +346,7 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
           </button>
         )}
         <button style={T.btnPrimary} onClick={() => save()}>
-          {isEdit ? 'Save changes' : 'Create invoice'} · {fmt$(total)}
+          {isEdit ? 'Save changes' : 'Create invoice'} · {fmtMoney(total)}
         </button>
       </div>
     </Overlay>
@@ -509,7 +498,7 @@ export function PaymentPlanEditor({
                   {state?.status === 'paid' ? (
                     <span style={{ color: C.green }}>Paid</span>
                   ) : state?.status === 'partial' ? (
-                    <span style={{ color: C.amber }}>{fmt$(state.paid)} paid</span>
+                    <span style={{ color: C.amber }}>{fmtMoney(state.paid)} paid</span>
                   ) : last ? (
                     <span style={{ color: C.faint }}>Rest</span>
                   ) : null}
@@ -605,7 +594,7 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
       return
     }
     if (value > balance) {
-      toast(`That's more than the ${fmt$(balance)} still owed`)
+      toast(`That's more than the ${fmtMoney(balance)} still owed`)
       return
     }
     const paymentId = uid()
@@ -619,7 +608,7 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
     toast(
       updated.status === 'paid'
         ? `${invoiceLabel(invoice)} paid in full · ${method}`
-        : `${fmt$(value)} recorded · ${fmt$(updated.amount - updated.paid)} still owed`,
+        : `${fmtMoney(value)} recorded · ${fmtMoney(updated.amount - updated.paid)} still owed`,
     )
     if (sendReceipt && method !== 'Gift / Complimentary')
       emailPaymentReceipt({ invoiceId: invoice.id, paymentId, toast })
@@ -628,9 +617,9 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
 
   const presets = [
     ...(next && next.remaining < balance
-      ? [{ label: `${next.label} · ${fmt$(next.remaining)}`, value: next.remaining }]
+      ? [{ label: `${next.label} · ${fmtMoney(next.remaining)}`, value: next.remaining }]
       : []),
-    { label: `Full balance · ${fmt$(balance)}`, value: balance },
+    { label: `Full balance · ${fmtMoney(balance)}`, value: balance },
   ]
 
   return (
@@ -641,8 +630,8 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
           {invoiceLabel(invoice)} · {invoice.client}
         </div>
         <div style={{ color: C.muted, marginTop: 2 }}>
-          Total {fmt$(invoice.amount)} · paid {fmt$(invoice.paid)} ·{' '}
-          <strong style={{ color: C.text }}>{fmt$(balance)} owed</strong>
+          Total {fmtMoney(invoice.amount)} · paid {fmtMoney(invoice.paid)} ·{' '}
+          <strong style={{ color: C.text }}>{fmtMoney(balance)} owed</strong>
         </div>
         {schedule.length > 1 && (
           <div style={{ marginTop: 8, display: 'grid', gap: 3 }}>
@@ -660,7 +649,7 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
                   {row.label}
                   {row.due ? ` · due ${fmtLongDate(row.due)}` : ''}
                 </span>
-                <span>{row.status === 'paid' ? 'Paid' : fmt$(row.remaining)}</span>
+                <span>{row.status === 'paid' ? 'Paid' : fmtMoney(row.remaining)}</span>
               </div>
             ))}
           </div>
@@ -754,7 +743,7 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
           Cancel
         </button>
         <button style={T.btnPrimary} onClick={confirm}>
-          Record {fmt$(value)}
+          Record {fmtMoney(value)}
         </button>
       </div>
     </Overlay>
@@ -770,8 +759,8 @@ export function defaultInvoiceEmail(invoice, clientName) {
   const dueLine = !next
     ? ''
     : planned
-      ? ` To get started, your ${next.label.toLowerCase()} of ${fmt$(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
-      : ` ${fmt$(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
+      ? ` To get started, your ${next.label.toLowerCase()} of ${fmtMoney(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
+      : ` ${fmtMoney(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
   return {
     subject: `Your invoice ${number} is ready`,
     message: `Hi ${first},\n\nThank you so much for choosing us! Your invoice ${number} is ready.${dueLine}\n\nClick the button below to view your invoice and pay securely online. If you have any questions, just reply to this email.`,

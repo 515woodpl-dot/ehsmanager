@@ -1,5 +1,6 @@
-import { emailWrap, sendStudioEmail, signOffHtml } from '../../lib/email'
+import { emailWrap, sendStudioEmail } from '../../lib/email'
 import { requireUser } from '../../lib/api-auth'
+import { fmtTime } from '../../lib/format'
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -47,12 +48,6 @@ export default async function handler(req, res) {
           year: 'numeric',
         })
       : 'TBD'
-  const fmtTime = (t) => {
-    if (!t) return ''
-    const [h, m] = t.split(':')
-    const hr = parseInt(h)
-    return `${hr % 12 || 12}:${m} ${hr < 12 ? 'AM' : 'PM'}`
-  }
 
   const html = emailWrap(
     `

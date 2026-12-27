@@ -1,48 +1,31 @@
 import { useState, useRef } from 'react'
+import Papa from 'papaparse'
 import { T, C } from '../lib/tokens'
 import { Modal, Badge, Avatar, SearchBar, askConfirm } from './UI'
 import { removeClient } from '../lib/data'
 import { CardModalExport as CardModal } from './Projects'
+import { fmtDate, uid } from '../lib/format'
 
-const uid = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0
-        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-      })
-const fmtDate = (iso) => {
-  if (!iso) return 'TBD'
-  const d = new Date(iso + 'T00:00:00')
-  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-function parseCSV(text) {
-  const lines = text.trim().split('\n')
-  if (lines.length < 2) return []
-  const headers = lines[0].split(',').map((h) => h.trim().toLowerCase().replace(/["']/g, ''))
-  return lines
-    .slice(1)
-    .map((line) => {
-      const vals = line.split(',').map((v) => v.trim().replace(/["']/g, ''))
-      const obj = {}
-      headers.forEach((h, i) => {
-        obj[h] = vals[i] || ''
-      })
-      // Map common column names
-      return {
-        id: uid(),
-        name: obj.name || obj['full name'] || obj.fullname || obj.client || '',
-        email: obj.email || obj['email address'] || '',
-        phone: obj.phone || obj['phone number'] || obj.mobile || '',
-        type: obj.type || obj['session type'] || 'Family',
-        date: obj.date || obj['session date'] || '',
-        notes: obj.notes || obj.note || '',
-        status: obj.status || 'inquiry',
-        archived: false,
-      }
-    })
-    .filter((c) => c.name)
+function parseClientsCsv(text) {
+  const { data } = Papa.parse(text.trim(), {
+    header: true,
+    skipEmptyLines: 'greedy',
+    transformHeader: (header) => header.trim().toLowerCase(),
+    transform: (value) => value.trim(),
+  })
+  return data
+    .map((row) => ({
+      id: uid(),
+      name: row.name || row['full name'] || row.fullname || row.client || '',
+      email: row.email || row['email address'] || '',
+      phone: row.phone || row['phone number'] || row.mobile || '',
+      type: row.type || row['session type'] || 'Family',
+      date: row.date || row['session date'] || '',
+      notes: row.notes || row.note || '',
+      status: row.status || 'inquiry',
+      archived: false,
+    }))
+    .filter((client) => client.name)
 }
 
 export default function Clients({ data, setData, toast, sessionTypes }) {
@@ -107,7 +90,7 @@ export default function Clients({ data, setData, toast, sessionTypes }) {
     try {
       if (file.name.endsWith('.csv') || file.name.endsWith('.txt')) {
         const text = await file.text()
-        const parsed = parseCSV(text)
+        const parsed = parseClientsCsv(text)
         if (parsed.length === 0) {
           setImportError('No valid contacts found. Make sure the CSV has a header row with at least a "name" column.')
           return

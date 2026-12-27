@@ -4,7 +4,8 @@ import { getStripe, loadStudioConfig } from '../../lib/studioConfig'
 import { logoUrl, publicTheme } from '../../lib/email'
 import { verifyInvoiceToken } from '../../lib/signingTokens'
 import { invoiceFromRow, payableOptions, paymentSchedule } from '../../lib/invoices'
-import PublicDocument, { LineItemsTable, fmt$, fmtDate, summariseLineItems } from '../../components/PublicDocument'
+import PublicDocument, { LineItemsTable, summariseLineItems } from '../../components/PublicDocument'
+import { fmtLongDate, fmtMoney } from '../../lib/format'
 
 const STATUS = { paid: 'Paid in full', partial: 'Partially paid', unpaid: 'Awaiting payment' }
 
@@ -64,13 +65,13 @@ export default function InvoicePage({
       {dueNow ? (
         <div className="inv-due-now">
           <span>{schedule.length > 1 ? `Due now · ${dueNow.label}` : 'Amount due'}</span>
-          <strong>{fmt$(dueNow.amount)}</strong>
-          {dueNow.due && <small>Due by {fmtDate(dueNow.due)}</small>}
+          <strong>{fmtMoney(dueNow.amount)}</strong>
+          {dueNow.due && <small>Due by {fmtLongDate(dueNow.due, '—')}</small>}
         </div>
       ) : (
         <div className="inv-due-now done">
           <span>Paid in full</span>
-          <strong>{fmt$(invoice.amount)}</strong>
+          <strong>{fmtMoney(invoice.amount)}</strong>
           <small>Thank you!</small>
         </div>
       )}
@@ -88,10 +89,10 @@ export default function InvoicePage({
               {busy === option.key
                 ? 'Opening secure checkout…'
                 : index > 0
-                  ? `Pay the full balance instead · ${fmt$(option.amount)}`
+                  ? `Pay the full balance instead · ${fmtMoney(option.amount)}`
                   : option.key === 'next'
-                    ? `Pay ${option.label} · ${fmt$(option.amount)}`
-                    : `Pay ${fmt$(option.amount)}`}
+                    ? `Pay ${option.label} · ${fmtMoney(option.amount)}`
+                    : `Pay ${fmtMoney(option.amount)}`}
             </button>
           ))}
           <p className="inv-pay-note">Secure card payment by Stripe.</p>
@@ -106,11 +107,11 @@ export default function InvoicePage({
         </div>
         <div>
           <span>Invoice total</span>
-          <strong>{fmt$(invoice.amount)}</strong>
+          <strong>{fmtMoney(invoice.amount)}</strong>
         </div>
         <div>
           <span>Paid so far</span>
-          <strong>{fmt$(invoice.paid)}</strong>
+          <strong>{fmtMoney(invoice.paid)}</strong>
         </div>
       </div>
 
@@ -121,14 +122,14 @@ export default function InvoicePage({
             <div key={row.id} className={`inv-plan-row ${row.status}`}>
               <div>
                 <strong>{row.label}</strong>
-                {row.due && <small>Due {fmtDate(row.due)}</small>}
+                {row.due && <small>Due {fmtLongDate(row.due, '—')}</small>}
               </div>
               <span>
                 {row.status === 'paid'
-                  ? `Paid · ${fmt$(row.amount)}`
+                  ? `Paid · ${fmtMoney(row.amount)}`
                   : row.status === 'partial'
-                    ? `${fmt$(row.remaining)} left`
-                    : fmt$(row.amount)}
+                    ? `${fmtMoney(row.remaining)} left`
+                    : fmtMoney(row.amount)}
               </span>
             </div>
           ))}
@@ -140,29 +141,29 @@ export default function InvoicePage({
         {invoice.items.length > 0 && (
           <div>
             <span>Subtotal</span>
-            <span>{fmt$(invoice.subtotal)}</span>
+            <span>{fmtMoney(invoice.subtotal)}</span>
           </div>
         )}
         {invoice.discount > 0 && (
           <div>
             <span>Discount</span>
-            <span>−{fmt$(invoice.discount)}</span>
+            <span>−{fmtMoney(invoice.discount)}</span>
           </div>
         )}
         {invoice.tax > 0 && (
           <div>
             <span>Tax</span>
-            <span>{fmt$(invoice.tax)}</span>
+            <span>{fmtMoney(invoice.tax)}</span>
           </div>
         )}
         <div className="inv-total">
           <span>Total</span>
-          <span>{fmt$(invoice.amount)}</span>
+          <span>{fmtMoney(invoice.amount)}</span>
         </div>
         {invoice.paid > 0 && (
           <div>
             <span>Paid</span>
-            <span>−{fmt$(invoice.paid)}</span>
+            <span>−{fmtMoney(invoice.paid)}</span>
           </div>
         )}
       </div>

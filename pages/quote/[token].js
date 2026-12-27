@@ -3,7 +3,8 @@ import { createServiceClient } from '../../lib/pibase'
 import { loadStudioConfig } from '../../lib/studioConfig'
 import { logoUrl, publicTheme } from '../../lib/email'
 import { verifyQuoteToken } from '../../lib/signingTokens'
-import PublicDocument, { LineItemsTable, fmt$, fmtDate, summariseLineItems } from '../../components/PublicDocument'
+import PublicDocument, { LineItemsTable, summariseLineItems } from '../../components/PublicDocument'
+import { fmtLongDate, fmtMoney } from '../../lib/format'
 
 export default function QuotePage({ token, quote, businessName, logo, theme, hero }) {
   const [status, setStatus] = useState(quote.status)
@@ -51,11 +52,11 @@ export default function QuotePage({ token, quote, businessName, logo, theme, her
         </div>
         <div>
           <span>Valid until</span>
-          <strong>{fmtDate(quote.validUntil)}</strong>
+          <strong>{fmtLongDate(quote.validUntil, '—')}</strong>
         </div>
         <div>
           <span>Total</span>
-          <strong>{fmt$(quote.amount)}</strong>
+          <strong>{fmtMoney(quote.amount)}</strong>
         </div>
       </div>
       <LineItemsTable items={quote.items} />
@@ -63,24 +64,24 @@ export default function QuotePage({ token, quote, businessName, logo, theme, her
         {quote.items.length > 0 && (
           <div>
             <span>Subtotal</span>
-            <span>{fmt$(quote.subtotal)}</span>
+            <span>{fmtMoney(quote.subtotal)}</span>
           </div>
         )}
         {quote.discount > 0 && (
           <div>
             <span>Discount</span>
-            <span>−{fmt$(quote.discount)}</span>
+            <span>−{fmtMoney(quote.discount)}</span>
           </div>
         )}
         {quote.tax > 0 && (
           <div>
             <span>Tax</span>
-            <span>{fmt$(quote.tax)}</span>
+            <span>{fmtMoney(quote.tax)}</span>
           </div>
         )}
         <div className="inv-total">
           <span>Total</span>
-          <span>{fmt$(quote.amount)}</span>
+          <span>{fmtMoney(quote.amount)}</span>
         </div>
       </div>
       {quote.notes && (
@@ -109,7 +110,7 @@ export default function QuotePage({ token, quote, businessName, logo, theme, her
         <>
           {error && <div className="inv-message error">{error}</div>}
           <button type="button" className="inv-button" disabled={busy} onClick={accept}>
-            {busy ? 'Accepting…' : `Accept quote · ${fmt$(quote.amount)}`}
+            {busy ? 'Accepting…' : `Accept quote · ${fmtMoney(quote.amount)}`}
           </button>
         </>
       )}

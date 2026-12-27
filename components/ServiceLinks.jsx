@@ -4,13 +4,13 @@ import { pibase } from '../lib/pibase'
 import { Modal } from './UI'
 import { invoiceLabel } from '../lib/invoices'
 import { quoteLabel } from '../lib/documents'
+import { fmtMoney } from '../lib/format'
 
 // Secure client links for every document, for clients who don't receive
 // email: same pages the emails open. While a link window is open the app
 // checks every few seconds and shows when the client has paid / accepted /
 // signed / answered.
 
-const fmt$ = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const first = (name) =>
   String(name || '')
     .trim()
@@ -32,9 +32,10 @@ const COPY = {
   invoice: {
     title: 'Payment link',
     action: 'view it and pay securely',
-    waiting: (s) => `Waiting for payment · ${fmt$(Math.max(0, (s.amount || 0) - (s.paid || 0)))} due`,
-    done: (s) => `✓ Paid in full — ${fmt$(s.paid)} received`,
-    partial: (s) => `✓ Payment received — ${fmt$(s.paid)} paid, ${fmt$(Math.max(0, s.amount - s.paid))} still due`,
+    waiting: (s) => `Waiting for payment · ${fmtMoney(Math.max(0, (s.amount || 0) - (s.paid || 0)))} due`,
+    done: (s) => `✓ Paid in full — ${fmtMoney(s.paid)} received`,
+    partial: (s) =>
+      `✓ Payment received — ${fmtMoney(s.paid)} paid, ${fmtMoney(Math.max(0, s.amount - s.paid))} still due`,
   },
   quote: {
     title: 'Quote link',
@@ -258,14 +259,14 @@ export function ShareLinksModal({ client, data, setData, toast, onClose, onCreat
       label: 'Payment',
       create: 'Create an invoice',
       items: mine(data.invoices).filter((i) => i.status !== 'paid' && (Number(i.amount) || 0) > (Number(i.paid) || 0)),
-      sub: (i) => `${fmt$((Number(i.amount) || 0) - (Number(i.paid) || 0))} due`,
+      sub: (i) => `${fmtMoney((Number(i.amount) || 0) - (Number(i.paid) || 0))} due`,
     },
     {
       kind: 'quote',
       label: 'Quote',
       create: 'Create a quote',
       items: mine(data.quotes).filter((q) => !['accepted', 'declined'].includes(q.status)),
-      sub: (q) => fmt$(q.amount),
+      sub: (q) => fmtMoney(q.amount),
     },
     {
       kind: 'contract',

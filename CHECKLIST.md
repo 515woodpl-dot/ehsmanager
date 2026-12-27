@@ -5,12 +5,25 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-27 — Code review fixes and cleanup (v2.8.2, GitHub issue #3)
+
+- [x] Client notes typed just before closing the card are saved.
+- [x] Client CSV import handles commas, quotes and line breaks inside a field.
+- [x] New bookings from the calendar use the package's own length when checking for overlaps.
+- [x] Sessions "Past / Upcoming" follow the studio's day, and the calendar file no longer depends on
+      the computer's time zone.
+- [x] The invoice editor shows the same discount and tax as the total and the client's page.
+- [x] Analytics revenue counts payments, deposits included, in the month they arrived.
+- [x] One copy of the date, money, id, invoice-sum and overlap helpers (`lib/format.js`,
+      `lib/invoices.js`, `lib/booking.js`); one file per screen; unused code and styles removed.
+- [ ] Next: split the client card in `components/Projects.jsx`.
+
+---
+
 ## 2026-12-27 — Code formatted (v2.8.1)
 
 - [x] Prettier formats all code (`npm run format`) and a pre-commit hook refuses unformatted code.
       No behavior change: every file compiles to the same output as before.
-- [ ] Next: one shared copy of fmtDate, fmtTime, fmt$ and uid; one screen per file; remove old CSS
-      hidden under the new look.
 
 ---
 
