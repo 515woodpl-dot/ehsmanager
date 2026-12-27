@@ -9,11 +9,20 @@ export const config = { api: { bodyParser: false } }
 
 // Reply emails (text + html, attachments are not included in the webhook) stay
 // well under this; a bigger request is refused without being buffered.
-const getRawBody = async req => (await readRawBody(req, 5 * 1024 * 1024)).toString('utf8')
+const getRawBody = async (req) => (await readRawBody(req, 5 * 1024 * 1024)).toString('utf8')
 
-const emailOf = value => (/<([^>]+)>/.exec(String(value || ''))?.[1] || String(value || '')).trim().toLowerCase()
-const htmlToText = html => String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d)>/gi, '\n').replace(/<[^>]+>/g, '')
-  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+const emailOf = (value) => (/<([^>]+)>/.exec(String(value || ''))?.[1] || String(value || '')).trim().toLowerCase()
+const htmlToText = (html) =>
+  String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h\d)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
 
 // Resend "email.received" webhook: a client replied to one of our emails.
 // The reply is added to that client's conversation in the Inbox.
@@ -26,7 +35,10 @@ export default async function handler(req, res) {
   const secret = config.secrets.resendWebhookSecret
   if (!secret) return res.status(503).json({ error: 'Add the Resend webhook signing secret in Settings' })
 
-  const raw = await getRawBody(req).catch(error => { if (error.status === 413) return null; throw error })
+  const raw = await getRawBody(req).catch((error) => {
+    if (error.status === 413) return null
+    throw error
+  })
   if (raw === null) return res.status(413).json({ error: 'Request too large' })
   let event
   try {
@@ -50,11 +62,18 @@ export default async function handler(req, res) {
   let clientId = recipients.map(clientIdFromReplyAddress).find(Boolean)
   let client = null
   if (clientId) {
-    client = (await db.from('clients').select('id, name, email').eq('id', clientId).eq('user_id', studioId).maybeSingle()).data
+    client = (
+      await db.from('clients').select('id, name, email').eq('id', clientId).eq('user_id', studioId).maybeSingle()
+    ).data
   }
   if (!client) {
     const sender = emailOf(data.from)
-    const { data: matches } = await db.from('clients').select('id, name, email').eq('user_id', studioId).ilike('email', sender).limit(1)
+    const { data: matches } = await db
+      .from('clients')
+      .select('id, name, email')
+      .eq('user_id', studioId)
+      .ilike('email', sender)
+      .limit(1)
     client = matches?.[0] || null
   }
   if (!client) return res.status(200).json({ ignored: true, reason: 'No matching client' })
@@ -71,13 +90,30 @@ export default async function handler(req, res) {
   let saved
   try {
     saved = await appendToConversation(db, {
-      userId: studioId, client, unread: true,
-      entry: { id: `email-${data.email_id || Date.now()}`, from: client.name, text: text.slice(0, 10000), time: messageTime(new Date(event.created_at || Date.now()), config.timezone), at: new Date().toISOString(), out: false, via: 'email' },
+      userId: studioId,
+      client,
+      unread: true,
+      entry: {
+        id: `email-${data.email_id || Date.now()}`,
+        from: client.name,
+        text: text.slice(0, 10000),
+        time: messageTime(new Date(event.created_at || Date.now()), config.timezone),
+        at: new Date().toISOString(),
+        out: false,
+        via: 'email',
+      },
     })
   } catch (error) {
     console.error('[inbound-email]', error)
     return res.status(500).json({ error: 'Could not save the reply' })
   }
-  if (!saved?.duplicate) await notifyStudio(db, studioId, { type: 'messages', title: `✉️ ${client.name}`, body: text, url: '/?view=inbox', tag: `messages-${client.id}` })
+  if (!saved?.duplicate)
+    await notifyStudio(db, studioId, {
+      type: 'messages',
+      title: `✉️ ${client.name}`,
+      body: text,
+      url: '/?view=inbox',
+      tag: `messages-${client.id}`,
+    })
   return res.status(200).json({ received: true })
 }

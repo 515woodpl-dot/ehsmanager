@@ -2,22 +2,69 @@ import { useEffect, useRef, useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
 import { LineItemBuilder, calcTotal } from './LineItemBuilder'
-import { applyPayment, invoiceLabel, invoiceStatus, nextInstallment, nextInvoiceNumber, normaliseSchedule, paymentSchedule } from '../lib/invoices'
+import {
+  applyPayment,
+  invoiceLabel,
+  invoiceStatus,
+  nextInstallment,
+  nextInvoiceNumber,
+  normaliseSchedule,
+  paymentSchedule,
+} from '../lib/invoices'
 import { buildItemCatalog } from '../lib/documents'
 import { askConfirm, Modal } from './UI'
 import { DEFAULT_ACCOUNTING } from '../lib/accounting'
 import { ServiceLinkModal } from './ServiceLinks'
 
-const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16) })
-const fmt$ = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fmtLongDate = iso => { if (!iso) return ''; const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) }
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+const uid = () =>
+  typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0
+        return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
+      })
+const fmt$ = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmtLongDate = (iso) => {
+  if (!iso) return ''
+  const d = new Date(iso + 'T00:00:00')
+  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function Overlay({ onClose, children, maxWidth = 860 }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.22)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, backdropFilter: 'blur(4px)' }} className="modal-wrap"
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div role="dialog" aria-modal="true" style={{ background: C.surface, borderRadius: 16, padding: 30, width: '100%', maxWidth, maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.14)' }} className="modal-inner">
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.22)',
+        zIndex: 200,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+        backdropFilter: 'blur(4px)',
+      }}
+      className="modal-wrap"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        style={{
+          background: C.surface,
+          borderRadius: 16,
+          padding: 30,
+          width: '100%',
+          maxWidth,
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.14)',
+        }}
+        className="modal-inner"
+      >
         {children}
       </div>
     </div>
@@ -28,18 +75,32 @@ export function Header({ title, onClose }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 24 }}>
       <div style={T.modalTitle}>{title}</div>
-      <button onClick={onClose} aria-label="Close" style={{ ...T.btnGhost, fontSize: 20, color: C.muted }}>×</button>
+      <button onClick={onClose} aria-label="Close" style={{ ...T.btnGhost, fontSize: 20, color: C.muted }}>
+        ×
+      </button>
     </div>
   )
 }
 
-const emptyLineData = (defaultTax = '') => ({ items: [{ id: uid(), name: '', description: '', qty: 1, price: '' }], discount: '', discountType: '%', tax: defaultTax, notes: 'Thank you for your business' })
+const emptyLineData = (defaultTax = '') => ({
+  items: [{ id: uid(), name: '', description: '', qty: 1, price: '' }],
+  discount: '',
+  discountType: '%',
+  tax: defaultTax,
+  notes: 'Thank you for your business',
+})
 
 // Invoices created before line items existed only carry an amount + note.
 function lineDataFor(invoice, defaultTax = '') {
   if (!invoice) return emptyLineData(defaultTax)
   if (invoice.lineData?.items?.length) return invoice.lineData
-  return { ...emptyLineData(), items: [{ id: uid(), name: invoice.note || 'Photography services', description: '', qty: 1, price: invoice.amount || '' }], notes: invoice.note || '' }
+  return {
+    ...emptyLineData(),
+    items: [
+      { id: uid(), name: invoice.note || 'Photography services', description: '', qty: 1, price: invoice.amount || '' },
+    ],
+    notes: invoice.note || '',
+  }
 }
 
 // ── Create / edit invoice ─────────────────────────────────────────
@@ -58,26 +119,50 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
   const [linkOpen, setLinkOpen] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
 
-  const client = data.clients.find(c => c.id === clientId) || (clientProp?.id === clientId ? clientProp : null)
+  const client = data.clients.find((c) => c.id === clientId) || (clientProp?.id === clientId ? clientProp : null)
   const clientName = client?.name || invoice?.client || ''
   const pickClient = !clientProp && !isEdit
   const total = calcTotal(lineData)
 
   const save = ({ thenSend = false } = {}) => {
-    if (!clientName) { toast('Choose a client'); return }
-    if (lineData.items.every(i => !i.name?.trim()) && total === 0) { toast('Add at least one item'); return }
+    if (!clientName) {
+      toast('Choose a client')
+      return
+    }
+    if (lineData.items.every((i) => !i.name?.trim()) && total === 0) {
+      toast('Add at least one item')
+      return
+    }
     const schedule = normaliseSchedule(lineData.schedule, total)
-    if (schedule.length && schedule.some(row => row.amount <= 0)) { toast('Every payment in the plan needs an amount'); return }
-    const fields = { client: clientName, clientId: client?.id || invoice?.clientId || null, amount: total, due, note: lineData.notes || '', lineData: { ...lineData, schedule } }
+    if (schedule.length && schedule.some((row) => row.amount <= 0)) {
+      toast('Every payment in the plan needs an amount')
+      return
+    }
+    const fields = {
+      client: clientName,
+      clientId: client?.id || invoice?.clientId || null,
+      amount: total,
+      due,
+      note: lineData.notes || '',
+      lineData: { ...lineData, schedule },
+    }
     let saved
     if (isEdit) {
       const paid = invoice.paid || 0
       saved = { ...invoice, ...fields, status: invoiceStatus(total, paid) }
-      setData(d => ({ ...d, invoices: d.invoices.map(i => i.id === invoice.id ? saved : i) }))
+      setData((d) => ({ ...d, invoices: d.invoices.map((i) => (i.id === invoice.id ? saved : i)) }))
       toast(`${invoiceLabel(saved)} updated`)
     } else {
-      saved = { id: uid(), number: nextInvoiceNumber(data.invoices), ...fields, status: 'unpaid', paid: 0, paymentIntentId: null, createdAt: new Date().toISOString() }
-      setData(d => ({ ...d, invoices: [...d.invoices, saved] }))
+      saved = {
+        id: uid(),
+        number: nextInvoiceNumber(data.invoices),
+        ...fields,
+        status: 'unpaid',
+        paid: 0,
+        paymentIntentId: null,
+        createdAt: new Date().toISOString(),
+      }
+      setData((d) => ({ ...d, invoices: [...d.invoices, saved] }))
       toast(`Invoice ${saved.number} created`)
     }
     onSaved?.()
@@ -86,59 +171,143 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
   }
 
   const remove = async () => {
-    if (!(await askConfirm(`Delete ${invoiceLabel(invoice)}?${Number(invoice.paid) > 0 ? ` It has ${fmt$(invoice.paid)} in payments, which will disappear from Finances and your tax reports. Only delete it if the money was refunded or it was a test.` : ''} This cannot be undone.`))) return
-    setData(d => ({ ...d, invoices: d.invoices.filter(i => i.id !== invoice.id) }))
-    toast(`${invoiceLabel(invoice)} deleted`); onClose()
+    if (
+      !(await askConfirm(
+        `Delete ${invoiceLabel(invoice)}?${Number(invoice.paid) > 0 ? ` It has ${fmt$(invoice.paid)} in payments, which will disappear from Finances and your tax reports. Only delete it if the money was refunded or it was a test.` : ''} This cannot be undone.`,
+      ))
+    )
+      return
+    setData((d) => ({ ...d, invoices: d.invoices.filter((i) => i.id !== invoice.id) }))
+    toast(`${invoiceLabel(invoice)} deleted`)
+    onClose()
   }
 
-  if (payOpen && invoice) return <RecordPaymentModal invoice={data.invoices.find(i => i.id === invoice.id) || invoice} setData={setData} toast={toast} onClose={onClose} />
-  if (linkOpen && invoice) return <PaymentLinkModal invoice={data.invoices.find(i => i.id === invoice.id) || invoice} client={client} setData={setData} toast={toast} onClose={onClose} />
-  if (sendFor) return <SendInvoiceModal invoice={sendFor} client={client} toast={toast} onClose={onClose} justCreated={!isEdit} />
+  if (payOpen && invoice)
+    return (
+      <RecordPaymentModal
+        invoice={data.invoices.find((i) => i.id === invoice.id) || invoice}
+        setData={setData}
+        toast={toast}
+        onClose={onClose}
+      />
+    )
+  if (linkOpen && invoice)
+    return (
+      <PaymentLinkModal
+        invoice={data.invoices.find((i) => i.id === invoice.id) || invoice}
+        client={client}
+        setData={setData}
+        toast={toast}
+        onClose={onClose}
+      />
+    )
+  if (sendFor)
+    return <SendInvoiceModal invoice={sendFor} client={client} toast={toast} onClose={onClose} justCreated={!isEdit} />
 
-  const clientInvoices = clientId ? data.invoices.filter(i => i.clientId === clientId && i.id !== invoice?.id) : []
+  const clientInvoices = clientId ? data.invoices.filter((i) => i.clientId === clientId && i.id !== invoice?.id) : []
 
   return (
     <Overlay onClose={onClose}>
-      <Header title={isEdit ? `Edit invoice ${invoiceLabel(invoice)} — ${clientName}` : `New invoice${clientName ? ` — ${clientName}` : ''}`} onClose={onClose} />
+      <Header
+        title={
+          isEdit
+            ? `Edit invoice ${invoiceLabel(invoice)} — ${clientName}`
+            : `New invoice${clientName ? ` — ${clientName}` : ''}`
+        }
+        onClose={onClose}
+      />
 
       <div className="invoice-editor-meta">
         {pickClient ? (
           <div style={{ ...T.formGroup, marginBottom: 0 }}>
             <label style={T.formLabel}>Client</label>
-            <select style={T.formInput} value={clientId} onChange={e => setClientId(e.target.value)} autoFocus>
+            <select style={T.formInput} value={clientId} onChange={(e) => setClientId(e.target.value)} autoFocus>
               <option value="">Choose a client…</option>
-              {data.clients.filter(c => !c.archived).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {data.clients
+                .filter((c) => !c.archived)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
             </select>
           </div>
         ) : (
           <div style={{ ...T.formGroup, marginBottom: 0 }}>
             <label style={T.formLabel}>Bill to</label>
-            <div style={{ padding: '9px 0', fontSize: 14, fontWeight: 500 }}>{clientName}{client?.email ? <span style={{ color: C.muted, fontWeight: 400 }}> · {client.email}</span> : ''}</div>
+            <div style={{ padding: '9px 0', fontSize: 14, fontWeight: 500 }}>
+              {clientName}
+              {client?.email ? <span style={{ color: C.muted, fontWeight: 400 }}> · {client.email}</span> : ''}
+            </div>
           </div>
         )}
         <div style={{ ...T.formGroup, marginBottom: 0 }}>
           <label style={T.formLabel}>Invoice number</label>
-          <div style={{ padding: '9px 0', fontSize: 14, fontWeight: 500 }}>{isEdit ? invoiceLabel(invoice) : nextInvoiceNumber(data.invoices)}</div>
+          <div style={{ padding: '9px 0', fontSize: 14, fontWeight: 500 }}>
+            {isEdit ? invoiceLabel(invoice) : nextInvoiceNumber(data.invoices)}
+          </div>
         </div>
         <div style={{ ...T.formGroup, marginBottom: 0 }}>
           <label style={T.formLabel}>Due date</label>
-          <input style={T.formInput} type="date" value={due} onChange={e => setDue(e.target.value)} />
+          <input style={T.formInput} type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         </div>
       </div>
 
       {isEdit && invoice.paid > 0 && (
-        <div style={{ margin: '0 0 18px', padding: '10px 14px', background: C.amberBg, color: C.amber, borderRadius: 8, fontSize: 13 }}>
+        <div
+          style={{
+            margin: '0 0 18px',
+            padding: '10px 14px',
+            background: C.amberBg,
+            color: C.amber,
+            borderRadius: 8,
+            fontSize: 13,
+          }}
+        >
           {fmt$(invoice.paid)} has already been paid on this invoice. Changing the items updates the balance due.
         </div>
       )}
 
       {clientInvoices.length > 0 && (
-        <div style={{ marginBottom: 20, padding: '12px 16px', background: C.surface2, borderRadius: 12, border: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Other invoices for {clientName}</div>
+        <div
+          style={{
+            marginBottom: 20,
+            padding: '12px 16px',
+            background: C.surface2,
+            borderRadius: 12,
+            border: `1px solid ${C.border}`,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: C.muted,
+              marginBottom: 8,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            Other invoices for {clientName}
+          </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {clientInvoices.map(i => (
-              <div key={i.id} style={{ padding: '4px 12px', borderRadius: 20, border: `1px solid ${C.border2}`, fontSize: 12, fontWeight: 500, color: C.muted, background: C.surface }}>
-                {invoiceLabel(i)} · {fmt$(i.amount)} · <span style={{ color: i.status === 'paid' ? C.green : i.status === 'partial' ? C.amber : C.red }}>{i.status}</span>
+            {clientInvoices.map((i) => (
+              <div
+                key={i.id}
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: 20,
+                  border: `1px solid ${C.border2}`,
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: C.muted,
+                  background: C.surface,
+                }}
+              >
+                {invoiceLabel(i)} · {fmt$(i.amount)} ·{' '}
+                <span style={{ color: i.status === 'paid' ? C.green : i.status === 'partial' ? C.amber : C.red }}>
+                  {i.status}
+                </span>
               </div>
             ))}
           </div>
@@ -147,19 +316,49 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
 
       <LineItemBuilder value={lineData} onChange={setLineData} catalog={buildItemCatalog(data)} />
 
-      <PaymentPlanEditor schedule={lineData.schedule || []} total={total} due={due} paid={invoice?.paid || 0}
-        onChange={schedule => setLineData(current => ({ ...current, schedule }))}
-        allowPayInFull={lineData.allowPayInFull !== false} onAllowPayInFull={allowPayInFull => setLineData(current => ({ ...current, allowPayInFull }))} />
+      <PaymentPlanEditor
+        schedule={lineData.schedule || []}
+        total={total}
+        due={due}
+        paid={invoice?.paid || 0}
+        onChange={(schedule) => setLineData((current) => ({ ...current, schedule }))}
+        allowPayInFull={lineData.allowPayInFull !== false}
+        onAllowPayInFull={(allowPayInFull) => setLineData((current) => ({ ...current, allowPayInFull }))}
+      />
 
       <div style={{ ...T.modalFooter, flexWrap: 'wrap' }} className="modal-footer-wrap">
-        {isEdit && <button style={{ ...T.btn, color: C.red, borderColor: C.red }} onClick={remove}>Delete invoice</button>}
+        {isEdit && (
+          <button style={{ ...T.btn, color: C.red, borderColor: C.red }} onClick={remove}>
+            Delete invoice
+          </button>
+        )}
         <div style={{ flex: 1 }} />
-        <button style={T.btn} onClick={onClose}>Cancel</button>
-        {isEdit && invoice.status !== 'paid' && <button style={T.btn} onClick={() => setLinkOpen(true)}>Payment link</button>}
-        {isEdit && invoice.status !== 'paid' && <button style={{ ...T.btn, color: C.green, borderColor: C.green }} onClick={() => setPayOpen(true)}>Record payment</button>}
-        {isEdit && Number(invoice.paid) > 0 && <button style={T.btn} onClick={() => emailPaymentReceipt({ invoiceId: invoice.id, toast })}>Email receipt</button>}
-        {isEdit && <button style={T.btn} onClick={() => save({ thenSend: true })}>Save &amp; email client</button>}
-        <button style={T.btnPrimary} onClick={() => save()}>{isEdit ? 'Save changes' : 'Create invoice'} · {fmt$(total)}</button>
+        <button style={T.btn} onClick={onClose}>
+          Cancel
+        </button>
+        {isEdit && invoice.status !== 'paid' && (
+          <button style={T.btn} onClick={() => setLinkOpen(true)}>
+            Payment link
+          </button>
+        )}
+        {isEdit && invoice.status !== 'paid' && (
+          <button style={{ ...T.btn, color: C.green, borderColor: C.green }} onClick={() => setPayOpen(true)}>
+            Record payment
+          </button>
+        )}
+        {isEdit && Number(invoice.paid) > 0 && (
+          <button style={T.btn} onClick={() => emailPaymentReceipt({ invoiceId: invoice.id, toast })}>
+            Email receipt
+          </button>
+        )}
+        {isEdit && (
+          <button style={T.btn} onClick={() => save({ thenSend: true })}>
+            Save &amp; email client
+          </button>
+        )}
+        <button style={T.btnPrimary} onClick={() => save()}>
+          {isEdit ? 'Save changes' : 'Create invoice'} · {fmt$(total)}
+        </button>
       </div>
     </Overlay>
   )
@@ -167,7 +366,7 @@ export function InvoiceModal({ client: clientProp, invoice, data, setData, toast
 
 // ── Payment plan ──────────────────────────────────────────────────
 const todayIso = () => new Date().toLocaleDateString('en-CA')
-const round2 = n => Math.round(n * 100) / 100
+const round2 = (n) => Math.round(n * 100) / 100
 const PLAN_PRESETS = [
   { key: 'full', label: 'Pay in full' },
   { key: 'deposit', label: 'Deposit + balance' },
@@ -175,37 +374,57 @@ const PLAN_PRESETS = [
 ]
 
 function presetSchedule(key, total, due) {
-  if (key === 'deposit') return [
-    { id: uid(), label: 'Deposit', amount: round2(total / 2), due: todayIso() },
-    { id: uid(), label: 'Balance', amount: 0, due: due || '' },
-  ]
-  if (key === 'three') return [
-    { id: uid(), label: 'Deposit', amount: round2(total / 3), due: todayIso() },
-    { id: uid(), label: 'Second payment', amount: round2(total / 3), due: '' },
-    { id: uid(), label: 'Final payment', amount: 0, due: due || '' },
-  ]
+  if (key === 'deposit')
+    return [
+      { id: uid(), label: 'Deposit', amount: round2(total / 2), due: todayIso() },
+      { id: uid(), label: 'Balance', amount: 0, due: due || '' },
+    ]
+  if (key === 'three')
+    return [
+      { id: uid(), label: 'Deposit', amount: round2(total / 3), due: todayIso() },
+      { id: uid(), label: 'Second payment', amount: round2(total / 3), due: '' },
+      { id: uid(), label: 'Final payment', amount: 0, due: due || '' },
+    ]
   return []
 }
 
 // Splits the invoice into installments. The last one always takes what's
 // left so the plan adds up to the total.
-export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, allowPayInFull = true, onAllowPayInFull }) {
+export function PaymentPlanEditor({
+  schedule,
+  total,
+  due,
+  paid = 0,
+  onChange,
+  allowPayInFull = true,
+  onAllowPayInFull,
+}) {
   const [pctEdit, setPctEdit] = useState({}) // % text being typed, per payment
   const rows = normaliseSchedule(schedule, total)
   const active = rows.length > 1
   const progress = paymentSchedule({ amount: total, paid, due, lineData: { schedule: rows } })
   // Edits keep what was typed (e.g. "12.") — totals use the normalised rows.
   const base = active ? schedule.filter(Boolean) : rows
-  const update = (id, patch) => onChange(base.map(row => row.id === id ? { ...row, ...patch } : row))
-  const remove = id => onChange(base.length <= 2 ? [] : base.filter(row => row.id !== id))
-  const add = () => onChange([...base.slice(0, -1), { id: uid(), label: `Payment ${base.length}`, amount: '', due: '' }, base[base.length - 1]])
+  const update = (id, patch) => onChange(base.map((row) => (row.id === id ? { ...row, ...patch } : row)))
+  const remove = (id) => onChange(base.length <= 2 ? [] : base.filter((row) => row.id !== id))
+  const add = () =>
+    onChange([
+      ...base.slice(0, -1),
+      { id: uid(), label: `Payment ${base.length}`, amount: '', due: '' },
+      base[base.length - 1],
+    ])
   // Highlight the plan that matches: 1 payment = pay in full, 2 = deposit + balance, 3 = three payments.
-  const pctOf = amount => total > 0 ? String(round2((Number(amount) || 0) / total * 100)) : ''
-  const clearPct = id => setPctEdit(current => { const next = { ...current }; delete next[id]; return next })
+  const pctOf = (amount) => (total > 0 ? String(round2(((Number(amount) || 0) / total) * 100)) : '')
+  const clearPct = (id) =>
+    setPctEdit((current) => {
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
   const setPct = (id, text) => {
-    setPctEdit(current => ({ ...current, [id]: text }))
+    setPctEdit((current) => ({ ...current, [id]: text }))
     const pct = Math.min(100, Math.max(0, parseFloat(text) || 0))
-    update(id, { amount: text === '' ? '' : String(round2(total * pct / 100)) })
+    update(id, { amount: text === '' ? '' : String(round2((total * pct) / 100)) })
   }
   const presetKey = !active ? 'full' : rows.length === 2 ? 'deposit' : rows.length === 3 ? 'three' : null
 
@@ -214,12 +433,20 @@ export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, al
       <div className="payment-plan-head">
         <div>
           <div style={{ fontSize: 14, fontWeight: 600 }}>Payment plan</div>
-          <div style={{ fontSize: 12, color: C.muted }}>{active ? 'The client pays one installment at a time.' : 'The client pays the whole invoice at once.'}</div>
+          <div style={{ fontSize: 12, color: C.muted }}>
+            {active ? 'The client pays one installment at a time.' : 'The client pays the whole invoice at once.'}
+          </div>
         </div>
         <div className="chip-tabs" role="group" aria-label="Payment plan">
-          {PLAN_PRESETS.map(preset => (
-            <button key={preset.key} type="button" className={presetKey === preset.key ? 'active' : ''}
-              onClick={() => onChange(presetSchedule(preset.key, total, due))}>{preset.label}</button>
+          {PLAN_PRESETS.map((preset) => (
+            <button
+              key={preset.key}
+              type="button"
+              className={presetKey === preset.key ? 'active' : ''}
+              onClick={() => onChange(presetSchedule(preset.key, total, due))}
+            >
+              {preset.label}
+            </button>
           ))}
         </div>
       </div>
@@ -230,33 +457,90 @@ export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, al
             const state = progress[index]
             return (
               <div key={row.id} className="payment-plan-row">
-                <input aria-label="Payment name" style={T.formInput} value={row.label} onChange={e => update(row.id, { label: e.target.value })} />
+                <input
+                  aria-label="Payment name"
+                  style={T.formInput}
+                  value={row.label}
+                  onChange={(e) => update(row.id, { label: e.target.value })}
+                />
                 <div className="payment-plan-amount">
                   <span>$</span>
-                  <input aria-label="Amount" style={{ ...T.formInput, paddingLeft: 22 }} type="number" min="0" step="0.01" inputMode="decimal" readOnly={last}
+                  <input
+                    aria-label="Amount"
+                    style={{ ...T.formInput, paddingLeft: 22 }}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    readOnly={last}
                     value={last ? row.amount : (base[index]?.amount ?? row.amount)}
-                    onChange={e => { clearPct(row.id); update(row.id, { amount: e.target.value }) }}
-                    title={last ? 'The last payment is whatever is left' : undefined} />
+                    onChange={(e) => {
+                      clearPct(row.id)
+                      update(row.id, { amount: e.target.value })
+                    }}
+                    title={last ? 'The last payment is whatever is left' : undefined}
+                  />
                 </div>
                 <div className="payment-plan-amount payment-plan-pct">
-                  <input aria-label="Percent of the invoice total" style={{ ...T.formInput, paddingRight: 24 }} type="number" min="0" max="100" step="0.01" inputMode="decimal" readOnly={last}
+                  <input
+                    aria-label="Percent of the invoice total"
+                    style={{ ...T.formInput, paddingRight: 24 }}
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    inputMode="decimal"
+                    readOnly={last}
                     value={last ? pctOf(row.amount) : (pctEdit[row.id] ?? pctOf(base[index]?.amount ?? row.amount))}
-                    onChange={e => setPct(row.id, e.target.value)} onBlur={() => clearPct(row.id)}
-                    title={last ? 'The last payment is whatever is left' : undefined} />
+                    onChange={(e) => setPct(row.id, e.target.value)}
+                    onBlur={() => clearPct(row.id)}
+                    title={last ? 'The last payment is whatever is left' : undefined}
+                  />
                   <span>%</span>
                 </div>
-                <input aria-label="Due date" style={T.formInput} type="date" value={row.due} onChange={e => update(row.id, { due: e.target.value })} />
+                <input
+                  aria-label="Due date"
+                  style={T.formInput}
+                  type="date"
+                  value={row.due}
+                  onChange={(e) => update(row.id, { due: e.target.value })}
+                />
                 <div className="payment-plan-status">
-                  {state?.status === 'paid' ? <span style={{ color: C.green }}>Paid</span> : state?.status === 'partial' ? <span style={{ color: C.amber }}>{fmt$(state.paid)} paid</span> : last ? <span style={{ color: C.faint }}>Rest</span> : null}
-                  <button type="button" aria-label="Remove payment" style={{ ...T.btnGhost, color: C.muted, fontSize: 18 }} onClick={() => remove(row.id)}>×</button>
+                  {state?.status === 'paid' ? (
+                    <span style={{ color: C.green }}>Paid</span>
+                  ) : state?.status === 'partial' ? (
+                    <span style={{ color: C.amber }}>{fmt$(state.paid)} paid</span>
+                  ) : last ? (
+                    <span style={{ color: C.faint }}>Rest</span>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label="Remove payment"
+                    style={{ ...T.btnGhost, color: C.muted, fontSize: 18 }}
+                    onClick={() => remove(row.id)}
+                  >
+                    ×
+                  </button>
                 </div>
               </div>
             )
           })}
-          <button type="button" style={{ ...T.btnSm, marginTop: 4 }} onClick={add}>+ Add payment</button>
+          <button type="button" style={{ ...T.btnSm, marginTop: 4 }} onClick={add}>
+            + Add payment
+          </button>
           {onAllowPayInFull && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, fontSize: 13, color: C.muted, cursor: 'pointer' }}>
-              <input type="checkbox" checked={allowPayInFull} onChange={e => onAllowPayInFull(e.target.checked)} />
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginTop: 12,
+                fontSize: 13,
+                color: C.muted,
+                cursor: 'pointer',
+              }}
+            >
+              <input type="checkbox" checked={allowPayInFull} onChange={(e) => onAllowPayInFull(e.target.checked)} />
               Let the client pay the whole balance at once if they'd like
             </label>
           )}
@@ -271,16 +555,28 @@ export function PaymentPlanEditor({ schedule, total, due, paid = 0, onChange, al
 // paymentId). A just-recorded payment may take a moment to save, so retry.
 export async function emailPaymentReceipt({ invoiceId, paymentId = null, toast }) {
   try {
-    const { data: { session } } = await pibase.auth.getSession()
+    const {
+      data: { session },
+    } = await pibase.auth.getSession()
     for (let attempt = 0; attempt < 8; attempt++) {
-      const r = await fetch('/api/payment-receipt', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ invoiceId, paymentId }) })
+      const r = await fetch('/api/payment-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ invoiceId, paymentId }),
+      })
       const body = await r.json().catch(() => ({}))
-      if (r.ok) { toast(`Receipt emailed to ${body.to}`); return true }
+      if (r.ok) {
+        toast(`Receipt emailed to ${body.to}`)
+        return true
+      }
       if (r.status !== 404) throw new Error(body.error || 'The receipt could not be sent')
-      await new Promise(done => setTimeout(done, 1000))
+      await new Promise((done) => setTimeout(done, 1000))
     }
     throw new Error('The payment is still saving — use Email receipt on the invoice in a moment')
-  } catch (e) { toast(e.message); return false }
+  } catch (e) {
+    toast(e.message)
+    return false
+  }
 }
 
 const PAY_METHODS = [
@@ -300,19 +596,40 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
   const schedule = paymentSchedule(invoice)
 
   const confirm = () => {
-    if (!method) { toast('Select a payment method'); return }
-    if (value <= 0) { toast('Enter the amount received'); return }
-    if (value > balance) { toast(`That's more than the ${fmt$(balance)} still owed`); return }
+    if (!method) {
+      toast('Select a payment method')
+      return
+    }
+    if (value <= 0) {
+      toast('Enter the amount received')
+      return
+    }
+    if (value > balance) {
+      toast(`That's more than the ${fmt$(balance)} still owed`)
+      return
+    }
     const paymentId = uid()
     const updated = applyPayment(invoice, { id: paymentId, amount: value, method })
-    setData(d => ({ ...d, invoices: d.invoices.map(i => i.id === invoice.id ? { ...updated, lineData: { ...(i.lineData || {}), ...updated.lineData } } : i) }))
-    toast(updated.status === 'paid' ? `${invoiceLabel(invoice)} paid in full · ${method}` : `${fmt$(value)} recorded · ${fmt$(updated.amount - updated.paid)} still owed`)
-    if (sendReceipt && method !== 'Gift / Complimentary') emailPaymentReceipt({ invoiceId: invoice.id, paymentId, toast })
+    setData((d) => ({
+      ...d,
+      invoices: d.invoices.map((i) =>
+        i.id === invoice.id ? { ...updated, lineData: { ...(i.lineData || {}), ...updated.lineData } } : i,
+      ),
+    }))
+    toast(
+      updated.status === 'paid'
+        ? `${invoiceLabel(invoice)} paid in full · ${method}`
+        : `${fmt$(value)} recorded · ${fmt$(updated.amount - updated.paid)} still owed`,
+    )
+    if (sendReceipt && method !== 'Gift / Complimentary')
+      emailPaymentReceipt({ invoiceId: invoice.id, paymentId, toast })
     onClose()
   }
 
   const presets = [
-    ...(next && next.remaining < balance ? [{ label: `${next.label} · ${fmt$(next.remaining)}`, value: next.remaining }] : []),
+    ...(next && next.remaining < balance
+      ? [{ label: `${next.label} · ${fmt$(next.remaining)}`, value: next.remaining }]
+      : []),
     { label: `Full balance · ${fmt$(balance)}`, value: balance },
   ]
 
@@ -320,13 +637,29 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
     <Overlay onClose={onClose} maxWidth={560}>
       <Header title="Record a payment" onClose={onClose} />
       <div style={{ marginBottom: 16, padding: '12px 16px', background: C.surface2, borderRadius: 12, fontSize: 13 }}>
-        <div style={{ fontWeight: 500 }}>{invoiceLabel(invoice)} · {invoice.client}</div>
-        <div style={{ color: C.muted, marginTop: 2 }}>Total {fmt$(invoice.amount)} · paid {fmt$(invoice.paid)} · <strong style={{ color: C.text }}>{fmt$(balance)} owed</strong></div>
+        <div style={{ fontWeight: 500 }}>
+          {invoiceLabel(invoice)} · {invoice.client}
+        </div>
+        <div style={{ color: C.muted, marginTop: 2 }}>
+          Total {fmt$(invoice.amount)} · paid {fmt$(invoice.paid)} ·{' '}
+          <strong style={{ color: C.text }}>{fmt$(balance)} owed</strong>
+        </div>
         {schedule.length > 1 && (
           <div style={{ marginTop: 8, display: 'grid', gap: 3 }}>
-            {schedule.map(row => (
-              <div key={row.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, color: row.status === 'paid' ? C.green : C.muted }}>
-                <span>{row.label}{row.due ? ` · due ${fmtLongDate(row.due)}` : ''}</span>
+            {schedule.map((row) => (
+              <div
+                key={row.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  color: row.status === 'paid' ? C.green : C.muted,
+                }}
+              >
+                <span>
+                  {row.label}
+                  {row.due ? ` · due ${fmtLongDate(row.due)}` : ''}
+                </span>
                 <span>{row.status === 'paid' ? 'Paid' : fmt$(row.remaining)}</span>
               </div>
             ))}
@@ -337,20 +670,63 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
         <label style={T.formLabel}>Amount received</label>
         <div className="payment-plan-amount">
           <span>$</span>
-          <input style={{ ...T.formInput, paddingLeft: 22, fontSize: 16 }} type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} autoFocus />
+          <input
+            style={{ ...T.formInput, paddingLeft: 22, fontSize: 16 }}
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            autoFocus
+          />
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-          {presets.map(preset => (
-            <button key={preset.label} type="button" style={{ ...T.btnSm, ...(value === preset.value ? { borderColor: C.text, color: C.text } : {}) }} onClick={() => setAmount(String(preset.value))}>{preset.label}</button>
+          {presets.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              style={{ ...T.btnSm, ...(value === preset.value ? { borderColor: C.text, color: C.text } : {}) }}
+              onClick={() => setAmount(String(preset.value))}
+            >
+              {preset.label}
+            </button>
           ))}
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {PAY_METHODS.map(opt => (
-          <div key={opt.value} onClick={() => setMethod(opt.value)} role="radio" aria-checked={method === opt.value}
-            style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, border: `1.5px solid ${method === opt.value ? C.brand : C.border}`, background: method === opt.value ? C.surface3 : C.surface, cursor: 'pointer' }}>
-            <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${method === opt.value ? C.brand : C.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              {method === opt.value && <div style={{ width: 9, height: 9, borderRadius: '50%', background: C.brand }} />}
+        {PAY_METHODS.map((opt) => (
+          <div
+            key={opt.value}
+            onClick={() => setMethod(opt.value)}
+            role="radio"
+            aria-checked={method === opt.value}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 14px',
+              borderRadius: 12,
+              border: `1.5px solid ${method === opt.value ? C.brand : C.border}`,
+              background: method === opt.value ? C.surface3 : C.surface,
+              cursor: 'pointer',
+            }}
+          >
+            <div
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                border: `2px solid ${method === opt.value ? C.brand : C.border2}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {method === opt.value && (
+                <div style={{ width: 9, height: 9, borderRadius: '50%', background: C.brand }} />
+              )}
             </div>
             <div>
               <div style={{ fontWeight: 500, fontSize: 14 }}>{opt.value}</div>
@@ -360,15 +736,26 @@ export function RecordPaymentModal({ invoice, setData, toast, onClose }) {
         ))}
       </div>
       {method !== 'Gift / Complimentary' && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14, fontSize: 14, cursor: 'pointer' }}>
-          <input type="checkbox" checked={sendReceipt} onChange={e => setSendReceipt(e.target.checked)} style={{ width: 18, height: 18 }} />
+        <label
+          style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14, fontSize: 14, cursor: 'pointer' }}
+        >
+          <input
+            type="checkbox"
+            checked={sendReceipt}
+            onChange={(e) => setSendReceipt(e.target.checked)}
+            style={{ width: 18, height: 18 }}
+          />
           Email the client a receipt
         </label>
       )}
       <div style={T.modalFooter}>
         <div style={{ flex: 1 }} />
-        <button style={T.btn} onClick={onClose}>Cancel</button>
-        <button style={T.btnPrimary} onClick={confirm}>Record {fmt$(value)}</button>
+        <button style={T.btn} onClick={onClose}>
+          Cancel
+        </button>
+        <button style={T.btnPrimary} onClick={confirm}>
+          Record {fmt$(value)}
+        </button>
       </div>
     </Overlay>
   )
@@ -380,9 +767,11 @@ export function defaultInvoiceEmail(invoice, clientName) {
   const number = invoiceLabel(invoice)
   const next = invoice.status !== 'paid' ? nextInstallment(invoice) : null
   const planned = paymentSchedule(invoice).length > 1
-  const dueLine = !next ? '' : planned
-    ? ` To get started, your ${next.label.toLowerCase()} of ${fmt$(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
-    : ` ${fmt$(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
+  const dueLine = !next
+    ? ''
+    : planned
+      ? ` To get started, your ${next.label.toLowerCase()} of ${fmt$(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
+      : ` ${fmt$(next.remaining)} is due${next.due ? ` by ${fmtLongDate(next.due)}` : ''}.`
   return {
     subject: `Your invoice ${number} is ready`,
     message: `Hi ${first},\n\nThank you so much for choosing us! Your invoice ${number} is ready.${dueLine}\n\nClick the button below to view your invoice and pay securely online. If you have any questions, just reply to this email.`,
@@ -398,29 +787,57 @@ export function SendInvoiceModal({ invoice, client, toast, onClose, justCreated 
   const copyPayLink = async () => {
     setCopying(true)
     try {
-      const { data: { session } } = await pibase.auth.getSession()
+      const {
+        data: { session },
+      } = await pibase.auth.getSession()
       let body = null
       for (let attempt = 0; attempt < 6; attempt++) {
-        const r = await fetch('/api/invoice-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ invoiceId: invoice.id }) })
+        const r = await fetch('/api/invoice-link', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+          body: JSON.stringify({ invoiceId: invoice.id }),
+        })
         body = await r.json().catch(() => ({}))
         if (r.ok) break
         if (r.status !== 404) throw new Error(body.error || 'Could not create the payment link')
         body = null
-        await new Promise(done => setTimeout(done, 800))
+        await new Promise((done) => setTimeout(done, 800))
       }
       if (!body?.url) throw new Error('The invoice is still saving — try again in a moment')
-      try { await navigator.clipboard.writeText(body.url); toast('Payment link copied — paste it in a text or WhatsApp') } catch { toast(body.url) }
-    } catch (error) { toast(error.message) }
+      try {
+        await navigator.clipboard.writeText(body.url)
+        toast('Payment link copied — paste it in a text or WhatsApp')
+      } catch {
+        toast(body.url)
+      }
+    } catch (error) {
+      toast(error.message)
+    }
     setCopying(false)
   }
   return (
     <SendEmailModal
-      extraActions={<button style={T.btn} disabled={copying} onClick={copyPayLink}>{copying ? 'Preparing…' : 'Copy payment link'}</button>}
-      endpoint="/api/email-invoice" payload={{ invoice: { id: invoice.id } }}
-      client={client} clientName={clientName} toast={toast} onClose={onClose} justCreated={justCreated}
-      title={justCreated ? `Invoice ${invoiceLabel(invoice)} created — email it to ${clientName}?` : `Email invoice ${invoiceLabel(invoice)}`}
+      extraActions={
+        <button style={T.btn} disabled={copying} onClick={copyPayLink}>
+          {copying ? 'Preparing…' : 'Copy payment link'}
+        </button>
+      }
+      endpoint="/api/email-invoice"
+      payload={{ invoice: { id: invoice.id } }}
+      client={client}
+      clientName={clientName}
+      toast={toast}
+      onClose={onClose}
+      justCreated={justCreated}
+      title={
+        justCreated
+          ? `Invoice ${invoiceLabel(invoice)} created — email it to ${clientName}?`
+          : `Email invoice ${invoiceLabel(invoice)}`
+      }
       sentToast={`Invoice ${invoiceLabel(invoice)} emailed`}
-      initialSubject={initial.subject} initialMessage={initial.message} buttonLabel={`View invoice ${invoiceLabel(invoice)}`}
+      initialSubject={initial.subject}
+      initialMessage={initial.message}
+      buttonLabel={`View invoice ${invoiceLabel(invoice)}`}
     />
   )
 }
@@ -428,7 +845,21 @@ export function SendInvoiceModal({ invoice, client, toast, onClose, justCreated 
 // Generic "email this document to the client" step: editable subject and
 // message, a preview with the link button, and a retry while a freshly
 // created document finishes saving in the background.
-export function SendEmailModal({ endpoint, payload, client, clientName, toast, onClose, justCreated = false, title, sentToast, initialSubject, initialMessage, buttonLabel, extraActions = null }) {
+export function SendEmailModal({
+  endpoint,
+  payload,
+  client,
+  clientName,
+  toast,
+  onClose,
+  justCreated = false,
+  title,
+  sentToast,
+  initialSubject,
+  initialMessage,
+  buttonLabel,
+  extraActions = null,
+}) {
   const [subject, setSubject] = useState(initialSubject)
   const [message, setMessage] = useState(initialMessage)
   const [sending, setSending] = useState(false)
@@ -437,18 +868,28 @@ export function SendEmailModal({ endpoint, payload, client, clientName, toast, o
 
   const send = async () => {
     if (!email) return
-    setSending(true); setError('')
+    setSending(true)
+    setError('')
     try {
-      const { data: { session } } = await pibase.auth.getSession()
+      const {
+        data: { session },
+      } = await pibase.auth.getSession()
       for (let attempt = 0; attempt < 6; attempt++) {
         const r = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token || ''}` },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
           body: JSON.stringify({ ...payload, subject, message }),
         })
-        if (r.ok) { toast(`${sentToast} to ${email}`); onClose({ sent: true }); return }
+        if (r.ok) {
+          toast(`${sentToast} to ${email}`)
+          onClose({ sent: true })
+          return
+        }
         const body = await r.json().catch(() => ({}))
-        if (r.status !== 404) { setError(typeof body.error === 'string' ? body.error : body.error?.message || 'Failed to send email'); return }
+        if (r.status !== 404) {
+          setError(typeof body.error === 'string' ? body.error : body.error?.message || 'Failed to send email')
+          return
+        }
         await wait(1000)
       }
       setError('This is still saving. Please try again in a moment.')
@@ -465,32 +906,77 @@ export function SendEmailModal({ endpoint, payload, client, clientName, toast, o
 
       <div style={T.formGroup}>
         <label style={T.formLabel}>To</label>
-        {email
-          ? <div style={{ padding: '9px 12px', background: C.surface2, borderRadius: 8, fontSize: 14 }}>{clientName} &lt;{email}&gt;</div>
-          : <div style={{ padding: '10px 14px', background: C.redBg, color: C.red, borderRadius: 8, fontSize: 13 }}>{clientName} has no email address. Add one in the client details to send this.</div>}
+        {email ? (
+          <div style={{ padding: '9px 12px', background: C.surface2, borderRadius: 8, fontSize: 14 }}>
+            {clientName} &lt;{email}&gt;
+          </div>
+        ) : (
+          <div style={{ padding: '10px 14px', background: C.redBg, color: C.red, borderRadius: 8, fontSize: 13 }}>
+            {clientName} has no email address. Add one in the client details to send this.
+          </div>
+        )}
       </div>
       <div style={T.formGroup}>
         <label style={T.formLabel}>Subject</label>
-        <input style={T.formInput} value={subject} onChange={e => setSubject(e.target.value)} />
+        <input style={T.formInput} value={subject} onChange={(e) => setSubject(e.target.value)} />
       </div>
       <div style={T.formGroup}>
         <label style={T.formLabel}>Message</label>
-        <textarea style={{ ...T.formInput, resize: 'vertical', minHeight: 150, lineHeight: 1.6 }} rows={7} value={message} onChange={e => setMessage(e.target.value)} />
+        <textarea
+          style={{ ...T.formInput, resize: 'vertical', minHeight: 150, lineHeight: 1.6 }}
+          rows={7}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
       </div>
 
       <div style={{ ...T.formLabel, marginTop: 4 }}>Preview</div>
       <div style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: '18px 20px', background: C.surface2 }}>
         <div style={{ fontSize: 13.5, lineHeight: 1.7, color: '#444', whiteSpace: 'pre-wrap' }}>{message}</div>
-        <div style={{ display: 'inline-block', marginTop: 14, background: C.text, color: '#fff', padding: '10px 24px', borderRadius: 8, fontSize: 14, fontWeight: 500 }}>{buttonLabel}</div>
+        <div
+          style={{
+            display: 'inline-block',
+            marginTop: 14,
+            background: C.text,
+            color: '#fff',
+            padding: '10px 24px',
+            borderRadius: 8,
+            fontSize: 14,
+            fontWeight: 500,
+          }}
+        >
+          {buttonLabel}
+        </div>
       </div>
 
-      {error && <div style={{ marginTop: 14, padding: '10px 14px', background: C.redBg, color: C.red, borderRadius: 8, fontSize: 13 }}>{error}</div>}
+      {error && (
+        <div
+          style={{
+            marginTop: 14,
+            padding: '10px 14px',
+            background: C.redBg,
+            color: C.red,
+            borderRadius: 8,
+            fontSize: 13,
+          }}
+        >
+          {error}
+        </div>
+      )}
 
       <div style={{ ...T.modalFooter, flexWrap: 'wrap' }}>
         {extraActions}
         <div style={{ flex: 1 }} />
-        <button style={T.btn} onClick={() => onClose()}>{justCreated ? 'Not now' : 'Cancel'}</button>
-        <button style={{ ...T.btnPrimary, opacity: !email || sending ? 0.55 : 1 }} disabled={!email || sending} onClick={send}>{sending ? 'Sending…' : 'Send email'}</button>
+        <button style={T.btn} onClick={() => onClose()}>
+          {justCreated ? 'Not now' : 'Cancel'}
+        </button>
+        <button
+          style={{ ...T.btnPrimary, opacity: !email || sending ? 0.55 : 1 }}
+          disabled={!email || sending}
+          onClick={send}
+        >
+          {sending ? 'Sending…' : 'Send email'}
+        </button>
       </div>
     </Overlay>
   )
@@ -499,5 +985,7 @@ export function SendEmailModal({ endpoint, payload, client, clientName, toast, o
 // ── Payment link ──────────────────────────────────────────────────
 // Same window as every other client link (components/ServiceLinks.jsx).
 export function PaymentLinkModal({ invoice, client, setData, toast, onClose }) {
-  return <ServiceLinkModal kind="invoice" doc={invoice} client={client} setData={setData} toast={toast} onClose={onClose} />
+  return (
+    <ServiceLinkModal kind="invoice" doc={invoice} client={client} setData={setData} toast={toast} onClose={onClose} />
+  )
 }

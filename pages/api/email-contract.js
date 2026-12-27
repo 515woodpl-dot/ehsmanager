@@ -22,14 +22,21 @@ export default async function handler(req, res) {
 
   const contractId = req.body?.contract?.id
   if (!contractId) return res.status(400).json({ error: 'Missing contract ID' })
-  const { data: row, error: lookupError } = await auth.db.from('contracts')
+  const { data: row, error: lookupError } = await auth.db
+    .from('contracts')
     .select('id, client_id, client_name, type, body, sent, status, fields')
-    .eq('id', contractId).eq('user_id', auth.user.id).single()
+    .eq('id', contractId)
+    .eq('user_id', auth.user.id)
+    .single()
   if (lookupError || !row) return res.status(404).json({ error: 'Contract not found' })
   if (row.status !== 'pending') return res.status(409).json({ error: 'Contract is already signed' })
   if (!row.client_id) return res.status(400).json({ error: 'Contract has no linked client' })
-  const { data: client } = await auth.db.from('clients').select('name, email')
-    .eq('id', row.client_id).eq('user_id', auth.user.id).single()
+  const { data: client } = await auth.db
+    .from('clients')
+    .select('name, email')
+    .eq('id', row.client_id)
+    .eq('user_id', auth.user.id)
+    .single()
   if (!client?.email) return res.status(400).json({ error: 'Client email is missing' })
   const contract = { id: row.id, type: row.type, body: row.body, sent: row.sent }
   const clientEmail = client.email
@@ -39,10 +46,14 @@ export default async function handler(req, res) {
     : null
   const preview = escapeHtml(contract.body || '').substring(0, 2000)
 
-  const html = emailWrap(`
+  const html = emailWrap(
+    `
     <h1>${escapeHtml(contract.type || 'Photography Agreement')}</h1>
-    ${messageHtml(req.body?.message) || `<p>Hi ${escapeHtml(clientName || 'there')},</p>
-    <p>Please review your photography contract below. You can sign it securely using the button in this email.</p>`}
+    ${
+      messageHtml(req.body?.message) ||
+      `<p>Hi ${escapeHtml(clientName || 'there')},</p>
+    <p>Please review your photography contract below. You can sign it securely using the button in this email.</p>`
+    }
 
     <div class="box">
       <div class="box-row"><span class="label">Contract</span><span class="value">${escapeHtml(contract.type || 'Photography Agreement')}</span></div>
@@ -56,7 +67,9 @@ export default async function handler(req, res) {
 
     <p>If you have any questions about the contract terms, please reach out before signing.</p>
     ${signOffHtml(auth.config)}
-  `, auth.config)
+  `,
+    auth.config,
+  )
 
   const result = await sendStudioEmail(auth.config, {
     to: clientEmail,
@@ -65,6 +78,10 @@ export default async function handler(req, res) {
     html,
   })
   if (result.error) return res.status(400).json({ error: result.error })
-  await auth.db.from('contracts').update({ fields: { ...(row.fields || {}), sentAt: new Date().toISOString(), sentTo: clientEmail } }).eq('id', row.id).eq('user_id', auth.user.id)
+  await auth.db
+    .from('contracts')
+    .update({ fields: { ...(row.fields || {}), sentAt: new Date().toISOString(), sentTo: clientEmail } })
+    .eq('id', row.id)
+    .eq('user_id', auth.user.id)
   return res.status(200).json({ id: result.id })
 }

@@ -1,20 +1,34 @@
 import Head from 'next/head'
 import { googleFontHref } from '../lib/theme'
 
-export const fmt$ = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const fmtDate = iso => { if (!iso) return '—'; const d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) }
+export const fmt$ = (n) =>
+  '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const fmtDate = (iso) => {
+  if (!iso) return '—'
+  const d = new Date(iso + 'T00:00:00')
+  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+}
 
 // Normalises stored line items (array or { items, discount, tax, notes })
 // into display rows and totals, mirroring calcTotal in LineItemBuilder.
 export function summariseLineItems(lineItems) {
-  const details = Array.isArray(lineItems) ? { items: lineItems } : (lineItems || {})
+  const details = Array.isArray(lineItems) ? { items: lineItems } : lineItems || {}
   const items = (details.items || [])
-    .filter(item => item && (item.name || item.description || Number(item.price)))
-    .map(item => ({ id: String(item.id || ''), name: String(item.name || ''), description: String(item.description || ''), qty: Math.max(0, Number(item.qty) || 0), price: Math.max(0, Number(item.price) || 0) }))
+    .filter((item) => item && (item.name || item.description || Number(item.price)))
+    .map((item) => ({
+      id: String(item.id || ''),
+      name: String(item.name || ''),
+      description: String(item.description || ''),
+      qty: Math.max(0, Number(item.qty) || 0),
+      price: Math.max(0, Number(item.price) || 0),
+    }))
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0)
   const discountValue = Math.max(0, Number(details.discount) || 0)
-  const discount = Math.min(subtotal, details.discountType === '$' ? discountValue : subtotal * Math.min(discountValue, 100) / 100)
-  const tax = (subtotal - discount) * Math.max(0, Number(details.tax) || 0) / 100
+  const discount = Math.min(
+    subtotal,
+    details.discountType === '$' ? discountValue : (subtotal * Math.min(discountValue, 100)) / 100,
+  )
+  const tax = ((subtotal - discount) * Math.max(0, Number(details.tax) || 0)) / 100
   return { items, subtotal, discount, tax, notes: String(details.notes || '') }
 }
 
@@ -22,11 +36,21 @@ export function LineItemsTable({ items }) {
   if (!items.length) return null
   return (
     <table className="inv-items">
-      <thead><tr><th>Item</th><th className="num">Qty</th><th className="num">Price</th><th className="num">Amount</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th className="num">Qty</th>
+          <th className="num">Price</th>
+          <th className="num">Amount</th>
+        </tr>
+      </thead>
       <tbody>
         {items.map((item, index) => (
           <tr key={item.id || index}>
-            <td><strong>{item.name || 'Item'}</strong>{item.description && <p>{item.description}</p>}</td>
+            <td>
+              <strong>{item.name || 'Item'}</strong>
+              {item.description && <p>{item.description}</p>}
+            </td>
             <td className="num">{item.qty}</td>
             <td className="num">{fmt$(item.price)}</td>
             <td className="num">{fmt$(item.qty * item.price)}</td>
@@ -41,29 +65,62 @@ export function LineItemsTable({ items }) {
 // questionnaire pages. `tone` is 'open' | 'done' | 'muted'.
 // theme (lib/email publicTheme): colours, font and the cover photo header.
 // hero: lines shown on the cover photo, e.g. ['Hi Jane,', 'Your payment of $500.00 is due on May 2, 2026.'].
-export default function PublicDocument({ pageTitle, eyebrow, title, statusLabel, tone = 'open', logo = '', theme = null, hero = [], children }) {
+export default function PublicDocument({
+  pageTitle,
+  eyebrow,
+  title,
+  statusLabel,
+  tone = 'open',
+  logo = '',
+  theme = null,
+  hero = [],
+  children,
+}) {
   const t = theme || {}
-  const accent = t.accent || '#111110', accentText = t.accentText || '#fff'
+  const accent = t.accent || '#111110',
+    accentText = t.accentText || '#fff'
   const cover = t.coverImage || ''
   return (
     <>
       <Head>
         <title>{pageTitle}</title>
         {t.googleFont && <link rel="stylesheet" href={googleFontHref(t.googleFont)} />}
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+        />
         <meta name="robots" content="noindex" />
       </Head>
       {cover && (
-        <header className="inv-hero" style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.38)), url(${JSON.stringify(cover)})` }}>
-          {t.coverLogo || logo ? <img className="inv-hero-logo" src={t.coverLogo || logo} alt={eyebrow} /> : <div className="inv-hero-name">{eyebrow}</div>}
-          {hero.filter(Boolean).map((line, i) => <p key={i} className={i === 0 ? 'inv-hero-hi' : ''}>{line}</p>)}
+        <header
+          className="inv-hero"
+          style={{
+            backgroundImage: `linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.38)), url(${JSON.stringify(cover)})`,
+          }}
+        >
+          {t.coverLogo || logo ? (
+            <img className="inv-hero-logo" src={t.coverLogo || logo} alt={eyebrow} />
+          ) : (
+            <div className="inv-hero-name">{eyebrow}</div>
+          )}
+          {hero.filter(Boolean).map((line, i) => (
+            <p key={i} className={i === 0 ? 'inv-hero-hi' : ''}>
+              {line}
+            </p>
+          ))}
         </header>
       )}
       <main className={`inv-page${cover ? ' has-hero' : ''}`}>
         <section className="inv-card">
           <div className="inv-top">
             <div>
-              {cover ? <p className="inv-eyebrow">{eyebrow}</p> : logo ? <img className="inv-logo" src={logo} alt={eyebrow} /> : <p className="inv-eyebrow">{eyebrow}</p>}
+              {cover ? (
+                <p className="inv-eyebrow">{eyebrow}</p>
+              ) : logo ? (
+                <img className="inv-logo" src={logo} alt={eyebrow} />
+              ) : (
+                <p className="inv-eyebrow">{eyebrow}</p>
+              )}
               <h1>{title}</h1>
             </div>
             {statusLabel && <span className={`inv-status inv-status-${tone}`}>{statusLabel}</span>}

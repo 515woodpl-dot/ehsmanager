@@ -1,11 +1,14 @@
 {
   "name": "ehs-studio-manager",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start -p 3001"
+    "start": "next start -p 3001",
+    "format": "prettier --write .",
+    "check:format": "prettier --check .",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
@@ -18,5 +21,8 @@
     "sharp": "^0.35.5",
     "stripe": "^15.7.0",
     "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
   }
 }

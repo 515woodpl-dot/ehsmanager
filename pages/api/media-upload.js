@@ -9,12 +9,20 @@ export const config = { api: { bodyParser: false } }
 const MAX = 4 * 1024 * 1024
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 
-const readBody = req => new Promise((resolve, reject) => {
-  const chunks = []; let size = 0
-  req.on('data', chunk => { size += chunk.length; if (size > MAX) { reject(Object.assign(new Error('too large'), { status: 413 })); req.destroy() } else chunks.push(chunk) })
-  req.on('end', () => resolve(Buffer.concat(chunks)))
-  req.on('error', reject)
-})
+const readBody = (req) =>
+  new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > MAX) {
+        reject(Object.assign(new Error('too large'), { status: 413 }))
+        req.destroy()
+      } else chunks.push(chunk)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+    req.on('error', reject)
+  })
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
@@ -22,12 +30,23 @@ export default async function handler(req, res) {
   const auth = await requireUser(req, res)
   if (!auth) return
   let bytes
-  try { bytes = await readBody(req) } catch (error) { return res.status(error.status || 400).json({ error: error.status === 413 ? 'That photo is too large (max 4 MB)' : 'Upload failed' }) }
+  try {
+    bytes = await readBody(req)
+  } catch (error) {
+    return res
+      .status(error.status || 400)
+      .json({ error: error.status === 413 ? 'That photo is too large (max 4 MB)' : 'Upload failed' })
+  }
   // Trust the file's own signature, not the browser's label.
   const sig = bytes.subarray(0, 12)
-  const real = sig[0] === 0xff && sig[1] === 0xd8 ? 'image/jpeg'
-    : sig.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png'
-    : sig.subarray(0, 4).toString() === 'RIFF' && sig.subarray(8, 12).toString() === 'WEBP' ? 'image/webp' : null
+  const real =
+    sig[0] === 0xff && sig[1] === 0xd8
+      ? 'image/jpeg'
+      : sig.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+        ? 'image/png'
+        : sig.subarray(0, 4).toString() === 'RIFF' && sig.subarray(8, 12).toString() === 'WEBP'
+          ? 'image/webp'
+          : null
   if (!real) return res.status(400).json({ error: 'That file is not a valid photo' })
   const name = `${randomUUID()}.${EXT[real]}`
   try {

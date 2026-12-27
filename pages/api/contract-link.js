@@ -8,8 +8,12 @@ export default async function handler(req, res) {
   const id = String(req.body?.contractId || '')
   if (!id) return res.status(400).json({ error: 'Contract ID is required' })
 
-  const { data: contract, error } = await auth.db.from('contracts')
-    .select('id, client_id, status').eq('id', id).eq('user_id', auth.user.id).single()
+  const { data: contract, error } = await auth.db
+    .from('contracts')
+    .select('id, client_id, status')
+    .eq('id', id)
+    .eq('user_id', auth.user.id)
+    .single()
   if (error || !contract) return res.status(404).json({ error: 'Contract not found' })
   if (contract.status !== 'pending') return res.status(409).json({ error: 'Contract is already signed' })
   if (!contract.client_id) return res.status(400).json({ error: 'Link a client before sharing the contract' })

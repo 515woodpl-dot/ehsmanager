@@ -4,12 +4,13 @@ import { notifyStudio } from '../../lib/push'
 import { emailWrap, sendStudioEmail } from '../../lib/email'
 import { loadStudioConfig } from '../../lib/studioConfig'
 
-const escapeHtml = (value = '') => String(value)
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#039;')
+const escapeHtml = (value = '') =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
 
 /**
  * Public contact form endpoint.
@@ -31,11 +32,7 @@ export default async function handler(req, res) {
 
     // ── GET: form settings ─────────────────────────────────────────
     if (req.method === 'GET') {
-      const { data, error } = await db
-        .from('studio_settings')
-        .select('form_settings')
-        .eq('user_id', studioId)
-        .single()
+      const { data, error } = await db.from('studio_settings').select('form_settings').eq('user_id', studioId).single()
       if (error) {
         console.error('[public-form] settings lookup failed', error)
         return res.status(404).json({ error: 'Studio not found' })
@@ -50,27 +47,41 @@ export default async function handler(req, res) {
       if (!lead?.name || !lead?.email) return res.status(400).json({ error: 'Name and email required' })
       // Anti-spam: 5 messages per visitor per hour, and at most 40 per studio per hour /
       // 150 per day (each one creates a lead and sends emails).
-      if (overLimit('form-ip', clientIp(req), { limit: 5, windowMs: 3600000 })) return res.status(429).json({ error: 'Too many messages. Please try again later.' })
-      const since = ms => new Date(Date.now() - ms).toISOString()
+      if (overLimit('form-ip', clientIp(req), { limit: 5, windowMs: 3600000 }))
+        return res.status(429).json({ error: 'Too many messages. Please try again later.' })
+      const since = (ms) => new Date(Date.now() - ms).toISOString()
       const [{ count: lastHour }, { count: lastDay }] = await Promise.all([
-        db.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', studioId).gte('created_at', since(3600000)),
-        db.from('leads').select('id', { count: 'exact', head: true }).eq('user_id', studioId).gte('created_at', since(86400000)),
+        db
+          .from('leads')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', studioId)
+          .gte('created_at', since(3600000)),
+        db
+          .from('leads')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', studioId)
+          .gte('created_at', since(86400000)),
       ])
       if ((lastHour || 0) >= 40 || (lastDay || 0) >= 150) {
         console.error('[public-form] studio quota reached', { lastHour, lastDay })
-        return res.status(429).json({ error: 'We are receiving a lot of messages right now. Please try again later or email us directly.' })
+        return res
+          .status(429)
+          .json({ error: 'We are receiving a lot of messages right now. Please try again later or email us directly.' })
       }
 
       // Basic anti-abuse: cap field lengths
-      const clean = s => typeof s === 'string' ? s.slice(0, 500).trim() : ''
+      const clean = (s) => (typeof s === 'string' ? s.slice(0, 500).trim() : '')
       const safeLead = {
         name: clean(lead.name),
         email: clean(lead.email).toLowerCase(),
         phone: clean(lead.phone),
-        interest: Array.isArray(lead.services) ? lead.services.slice(0, 5).map(clean).filter(Boolean).join(', ') : clean(lead.interest),
+        interest: Array.isArray(lead.services)
+          ? lead.services.slice(0, 5).map(clean).filter(Boolean).join(', ')
+          : clean(lead.interest),
         message: typeof lead.message === 'string' ? lead.message.slice(0, 3000).trim() : '',
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeLead.email)) return res.status(400).json({ error: 'Enter a valid email address' })
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeLead.email))
+        return res.status(400).json({ error: 'Enter a valid email address' })
       if (!safeLead.phone) return res.status(400).json({ error: 'Phone number is required' })
 
       // 1. Save lead row
@@ -85,7 +96,12 @@ export default async function handler(req, res) {
       }
 
       // 2. Create client in inquiry stage. Lead is already captured, so this is best-effort.
-      const { data: existingClient } = await db.from('clients').select('id').eq('user_id', studioId).eq('email', safeLead.email).single()
+      const { data: existingClient } = await db
+        .from('clients')
+        .select('id')
+        .eq('user_id', studioId)
+        .eq('email', safeLead.email)
+        .single()
       if (!existingClient) {
         const { error: clientErr } = await db.from('clients').insert({
           user_id: studioId,
@@ -103,8 +119,15 @@ export default async function handler(req, res) {
       try {
         const config = await loadStudioConfig(db, studioId)
         if (config.branding.studioEmail) {
-          const fmtDate = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-          const html = emailWrap(`
+          const fmtDate = new Date().toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })
+          const html = emailWrap(
+            `
             <h1>New Inquiry</h1>
             <p>You have a new lead from your contact form.</p>
             <div class="box">
@@ -117,7 +140,9 @@ export default async function handler(req, res) {
             ${safeLead.message ? `<div class="box" style="font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#444;"><strong>Message:</strong><br/><br/>${escapeHtml(safeLead.message)}</div>` : ''}
             <a href="${escapeHtml(process.env.NEXT_PUBLIC_APP_URL || 'https://manager.elliesheartstrings.com')}" class="btn">Open Studio Manager</a>
             <p style="margin-top:20px;font-size:13px;color:#9B9B98;">This lead has been added to your client list.</p>
-          `, config)
+          `,
+            config,
+          )
           const result = await sendStudioEmail(config, {
             to: config.branding.studioEmail,
             replyTo: safeLead.email,
@@ -126,9 +151,17 @@ export default async function handler(req, res) {
           })
           if (result.error) console.error('[public-form] email failed', result.error)
         }
-      } catch (e) { console.error('[public-form] email failed', e) }
+      } catch (e) {
+        console.error('[public-form] email failed', e)
+      }
 
-      await notifyStudio(db, studioId, { type: 'bookings', title: `💌 New inquiry from ${safeLead.name}`, body: safeLead.interest || safeLead.message || safeLead.email, url: '/?view=clients', tag: `lead-${safeLead.email}` })
+      await notifyStudio(db, studioId, {
+        type: 'bookings',
+        title: `💌 New inquiry from ${safeLead.name}`,
+        body: safeLead.interest || safeLead.message || safeLead.email,
+        url: '/?view=clients',
+        tag: `lead-${safeLead.email}`,
+      })
       return res.status(200).json({ ok: true })
     }
 

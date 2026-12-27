@@ -33,7 +33,13 @@ export default function SignContractPage({ token, contract }) {
     const res = await fetch('/api/sign-contract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, signerName, signerEmail, signatureData: signatureMethod === 'draw' ? signatureData : null, signatureMethod }),
+      body: JSON.stringify({
+        token,
+        signerName,
+        signerEmail,
+        signatureData: signatureMethod === 'draw' ? signatureData : null,
+        signatureMethod,
+      }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
@@ -51,7 +57,10 @@ export default function SignContractPage({ token, contract }) {
     <>
       <Head>
         <title>Sign Contract</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+        />
       </Head>
       <main className="sign-page">
         <section className="sign-card">
@@ -60,42 +69,75 @@ export default function SignContractPage({ token, contract }) {
           <div className="sign-meta">
             <span>{contract.client}</span>
             <span>{contract.sent ? `Sent ${contract.sent}` : 'Ready for review'}</span>
-            <span>{status === 'signed' ? (contract.studioSignature ? 'Signed by both' : 'Signed') : 'Awaiting signature'}</span>
+            <span>
+              {status === 'signed' ? (contract.studioSignature ? 'Signed by both' : 'Signed') : 'Awaiting signature'}
+            </span>
           </div>
         </section>
 
         <section className="sign-card contract-copy">
-          <ContractDocument body={contract.body} signedBy={signedBy} signedAt={signedAt} signatureData={signatureData || contract.signatureData} headerImageUrl={contract.headerImageUrl} studioSignature={contract.studioSignature} highlights={contract.highlights} />
+          <ContractDocument
+            body={contract.body}
+            signedBy={signedBy}
+            signedAt={signedAt}
+            signatureData={signatureData || contract.signatureData}
+            headerImageUrl={contract.headerImageUrl}
+            studioSignature={contract.studioSignature}
+            highlights={contract.highlights}
+          />
         </section>
 
         <form className="sign-card" onSubmit={submit}>
           {status === 'signed' ? (
             <div className="sign-success">
               {contract.studioSignature ? 'Signed by both parties.' : 'Contract signed. Thank you.'}
-              {copySent ? ' A signed copy has been emailed to you.' : contract.studioSignature ? ' Keep this page — you can print it or save it as a PDF.' : ' You will get a signed copy by email once we add our signature.'}
-              <button type="button" className="sign-print" onClick={() => window.print()}>Print or save as PDF</button>
+              {copySent
+                ? ' A signed copy has been emailed to you.'
+                : contract.studioSignature
+                  ? ' Keep this page — you can print it or save it as a PDF.'
+                  : ' You will get a signed copy by email once we add our signature.'}
+              <button type="button" className="sign-print" onClick={() => window.print()}>
+                Print or save as PDF
+              </button>
             </div>
           ) : (
             <>
               <label>
                 <span>Full legal name</span>
-                <input value={signerName} onChange={e => setSignerName(e.target.value)} required />
+                <input value={signerName} onChange={(e) => setSignerName(e.target.value)} required />
               </label>
               <div className="signature-methods" role="group" aria-label="Signature method">
-                <button type="button" className={signatureMethod === 'draw' ? 'active' : ''} onClick={() => setSignatureMethod('draw')}>Draw signature</button>
-                <button type="button" className={signatureMethod === 'type' ? 'active' : ''} onClick={() => setSignatureMethod('type')}>Use typed name</button>
+                <button
+                  type="button"
+                  className={signatureMethod === 'draw' ? 'active' : ''}
+                  onClick={() => setSignatureMethod('draw')}
+                >
+                  Draw signature
+                </button>
+                <button
+                  type="button"
+                  className={signatureMethod === 'type' ? 'active' : ''}
+                  onClick={() => setSignatureMethod('type')}
+                >
+                  Use typed name
+                </button>
               </div>
               {signatureMethod === 'draw' && <SignaturePad onChange={setSignatureData} />}
               <label>
                 <span>Email</span>
-                <input type="email" value={signerEmail} onChange={e => setSignerEmail(e.target.value)} />
+                <input type="email" value={signerEmail} onChange={(e) => setSignerEmail(e.target.value)} />
               </label>
               <label className="sign-check">
-                <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />
-                <span>I reviewed and agree to this contract. My selected signature and full legal name act as my electronic signature.</span>
+                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                <span>
+                  I reviewed and agree to this contract. My selected signature and full legal name act as my electronic
+                  signature.
+                </span>
               </label>
               {error && <p className="sign-error">{error}</p>}
-              <button type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Signing...' : 'Sign contract'}</button>
+              <button type="submit" disabled={status === 'sending'}>
+                {status === 'sending' ? 'Signing...' : 'Sign contract'}
+              </button>
             </>
           )}
         </form>
@@ -163,7 +205,13 @@ export async function getServerSideProps({ params }) {
         signatureData: data.fields?.signatureData || '',
         headerImageUrl: data.fields?.headerImageUrl || '',
         highlights: contractHighlights(data.fields),
-        studioSignature: data.fields?.studioSignature?.name ? { name: data.fields.studioSignature.name, at: data.fields.studioSignature.at || '', data: data.fields.studioSignature.data || null } : null,
+        studioSignature: data.fields?.studioSignature?.name
+          ? {
+              name: data.fields.studioSignature.name,
+              at: data.fields.studioSignature.at || '',
+              data: data.fields.studioSignature.data || null,
+            }
+          : null,
       },
     },
   }

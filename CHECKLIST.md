@@ -5,6 +5,15 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-27 — Code formatted (v2.8.1)
+
+- [x] Prettier formats all code (`npm run format`) and a pre-commit hook refuses unformatted code.
+      No behavior change: every file compiles to the same output as before.
+- [ ] Next: one shared copy of fmtDate, fmtTime, fmt$ and uid; one screen per file; remove old CSS
+      hidden under the new look.
+
+---
+
 ## 2026-12-27 — New manager look (v2.8.0)
 
 - [x] Colors and headings from elliesheartstrings.com: wine sidebar with icons, blush background,

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a commit with unformatted code. Fix it with: npm run format
+npm run --silent check:format

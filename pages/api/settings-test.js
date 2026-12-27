@@ -15,7 +15,10 @@ export default async function handler(req, res) {
     const result = await sendStudioEmail(config, {
       to: config.branding.studioEmail,
       subject: `Test email from ${config.branding.businessName}`,
-      html: emailWrap(`<h1>Email is working</h1><p>This is how your emails to clients will look.</p>${signOffHtml(config)}`, config),
+      html: emailWrap(
+        `<h1>Email is working</h1><p>This is how your emails to clients will look.</p>${signOffHtml(config)}`,
+        config,
+      ),
       replyToStudio: false,
     })
     if (result.error) return res.status(400).json({ error: result.error })
@@ -28,7 +31,9 @@ export default async function handler(req, res) {
     try {
       const account = await stripe.accounts.retrieve()
       const mode = config.secrets.stripeSecretKey.includes('_test_') ? 'test mode' : 'live mode'
-      return res.status(200).json({ message: `Connected to Stripe (${account.settings?.dashboard?.display_name || account.email || account.id}, ${mode})` })
+      return res.status(200).json({
+        message: `Connected to Stripe (${account.settings?.dashboard?.display_name || account.email || account.id}, ${mode})`,
+      })
     } catch (error) {
       return res.status(400).json({ error: `Stripe rejected the key: ${error.message}` })
     }

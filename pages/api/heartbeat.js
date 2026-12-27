@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   }
 
   const pibaseUrl = process.env.NEXT_PUBLIC_PIBASE_URL
-  const serviceKey  = process.env.PIBASE_SERVICE_KEY
+  const serviceKey = process.env.PIBASE_SERVICE_KEY
 
   // Missing PIBASE configuration is a failed health check
   if (!pibaseUrl || !serviceKey) {
@@ -40,8 +40,8 @@ export default async function handler(req, res) {
     const response = await fetch(`${pibaseUrl}/rest/v1/profiles?select=id&limit=1`, {
       method: 'GET',
       headers: {
-        'apikey': serviceKey,
-        'Authorization': `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
       },
     })
 

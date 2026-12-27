@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Code style
+
+Prettier formats all code: run `npm run format` before every commit. The pre-commit hook (`.githooks`, switched on by `npm install`) refuses unformatted code. One statement per line; reuse the existing helper instead of writing it again.

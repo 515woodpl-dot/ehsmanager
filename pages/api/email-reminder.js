@@ -1,8 +1,13 @@
 import { emailWrap, sendStudioEmail, signOffHtml } from '../../lib/email'
 import { requireUser } from '../../lib/api-auth'
 
-const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end()
@@ -14,21 +19,43 @@ export default async function handler(req, res) {
 
   const bookingId = req.body?.booking?.id
   if (!bookingId) return res.status(400).json({ error: 'Missing booking ID' })
-  const { data: row } = await auth.db.from('bookings').select('*')
-    .eq('id', bookingId).eq('user_id', auth.user.id).single()
+  const { data: row } = await auth.db
+    .from('bookings')
+    .select('*')
+    .eq('id', bookingId)
+    .eq('user_id', auth.user.id)
+    .single()
   if (!row) return res.status(404).json({ error: 'Booking not found' })
   if (!row.client_id) return res.status(400).json({ error: 'Booking has no linked client' })
-  const { data: client } = await auth.db.from('clients').select('name, email')
-    .eq('id', row.client_id).eq('user_id', auth.user.id).single()
+  const { data: client } = await auth.db
+    .from('clients')
+    .select('name, email')
+    .eq('id', row.client_id)
+    .eq('user_id', auth.user.id)
+    .single()
   if (!client?.email) return res.status(400).json({ error: 'Client email is missing' })
   const booking = row
   const clientEmail = client.email
   const clientName = client.name
 
-  const fmtDate = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : 'TBD'
-  const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':'); const hr = parseInt(h); return `${hr % 12 || 12}:${m} ${hr < 12 ? 'AM' : 'PM'}` }
+  const fmtDate = (iso) =>
+    iso
+      ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : 'TBD'
+  const fmtTime = (t) => {
+    if (!t) return ''
+    const [h, m] = t.split(':')
+    const hr = parseInt(h)
+    return `${hr % 12 || 12}:${m} ${hr < 12 ? 'AM' : 'PM'}`
+  }
 
-  const html = emailWrap(`
+  const html = emailWrap(
+    `
     <h1>Session Reminder</h1>
     <p>Hi ${escapeHtml(clientName || 'there')},</p>
     <p>This is a friendly reminder about your upcoming photography session. We're looking forward to seeing you!</p>
@@ -46,7 +73,9 @@ export default async function handler(req, res) {
     ${booking.notes ? `<p><strong>Session notes:</strong> ${escapeHtml(booking.notes)}</p>` : ''}
 
     <p style="margin-top:24px;">See you soon!<br/><strong>${escapeHtml(ownerName)}</strong></p>
-  `, auth.config)
+  `,
+    auth.config,
+  )
 
   const result = await sendStudioEmail(auth.config, {
     to: clientEmail,

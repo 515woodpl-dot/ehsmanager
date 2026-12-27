@@ -1,6 +1,14 @@
 // Build info shown in the app (sidebar + /api/version) so it's easy to tell which version is live.
 const { execSync } = require('child_process')
-const gitCommit = (() => { try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return 'dev' } })()
+const gitCommit = (() => {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+  } catch {
+    return 'dev'
+  }
+})()
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -18,11 +26,14 @@ const nextConfig = {
   async headers() {
     return [
       // The service worker must always be re-checked so updates reach users.
-      { source: '/sw.js', headers: [
-        { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
-        { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
-        { key: 'Service-Worker-Allowed', value: '/' },
-      ] },
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
     ]
   },
   async rewrites() {
