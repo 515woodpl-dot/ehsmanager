@@ -5,6 +5,12 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-28 — Booking request emails (v2.11.1)
+
+- [x] A new booking request emails the studio. Before, it only sent a phone alert, so it was easy to miss.
+
+---
+
 ## 2026-12-28 — Order of session types (v2.11.0)
 
 - [x] Arrows on each session type change the order clients see on the booking page.

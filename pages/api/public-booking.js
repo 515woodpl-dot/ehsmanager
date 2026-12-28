@@ -1,9 +1,10 @@
-import { loadStudioConfig } from '../../lib/studioConfig'
+import { appUrl, loadStudioConfig } from '../../lib/studioConfig'
 import { busyBlocks, googleReady, googleSettings } from '../../lib/google'
 import { themeOf } from '../../lib/theme'
 import { clientIp, overLimit } from '../../lib/rateLimit'
 import { createServiceClient } from '../../lib/pibase'
 import { notifyStudio } from '../../lib/push'
+import { emailWrap, escapeHtml, sendStudioEmail } from '../../lib/email'
 import { availableSlots, discountAmount, safeImageUrl, validDate } from '../../lib/booking'
 
 const publicType = (row) => ({
@@ -49,6 +50,48 @@ async function withGoogleBusy(db, ownerId, availability, date) {
   } catch (error) {
     console.error('[public-booking] google busy', error.message)
     return availability
+  }
+}
+// Emails the studio about a new booking request. The booking is already saved, so a failed
+// email is only logged.
+async function emailStudio(db, ownerId, { type, date, time, name, email, phone, code }) {
+  try {
+    const config = await loadStudioConfig(db, ownerId)
+    const when = new Date(`${date}T${time}:00Z`).toLocaleString('en-US', {
+      dateStyle: 'full',
+      timeStyle: 'short',
+      timeZone: 'UTC', // the time is already the studio's local time
+    })
+    const rows = [
+      ['Session', type.name],
+      ['When', when],
+      ['Price', `$${type.price.toFixed(2)}`],
+      ['Discount code', code],
+      ['Name', name],
+      ['Email', email],
+      ['Phone', phone],
+    ]
+      .filter(([, value]) => value)
+      .map(
+        ([label, value]) =>
+          `<div class="box-row"><span class="label">${label}</span><span class="value">${escapeHtml(value)}</span></div>`,
+      )
+      .join('')
+    const { error } = await sendStudioEmail(config, {
+      to: config.branding.studioEmail,
+      replyTo: email,
+      subject: `New booking request: ${type.name} for ${name}`,
+      html: emailWrap(
+        `<h1>New booking request</h1>
+        <p>No payment was collected. Reply to this email to confirm the details with your client.</p>
+        <div class="box">${rows}</div>
+        <a href="${escapeHtml(appUrl('/?view=sessions'))}" class="btn">Open Sessions</a>`,
+        config,
+      ),
+    })
+    if (error) console.error('[public-booking] email failed', error)
+  } catch (error) {
+    console.error('[public-booking] email failed', error)
   }
 }
 const clean = (value, length) => (typeof value === 'string' ? value.trim().slice(0, length) : '')
@@ -218,6 +261,15 @@ export default async function handler(req, res) {
         return res.status(409).json({ error: 'That discount is no longer available. Review your total and try again.' })
       return res.status(500).json({ error: 'Unable to reserve this session right now' })
     }
+    await emailStudio(db, ownerId, {
+      type,
+      date: safeDate,
+      time: safeTime,
+      name: safeName,
+      email: safeEmail,
+      phone: safePhone,
+      code: safeCode,
+    })
     await notifyStudio(db, ownerId, {
       type: 'bookings',
       title: `📅 New booking request from ${safeName}`,
