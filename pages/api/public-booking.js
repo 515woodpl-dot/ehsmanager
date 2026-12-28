@@ -102,11 +102,15 @@ export default async function handler(req, res) {
   const db = createServiceClient()
   if (!ownerId || !db) return res.status(503).json({ error: 'Booking is not configured yet' })
   try {
-    const { data: settings, error: settingsError } = await db
-      .from('studio_settings')
-      .select('availability, branding')
-      .eq('user_id', ownerId)
-      .single()
+    const readSettings = () =>
+      db.from('studio_settings').select('availability, branding').eq('user_id', ownerId).single()
+    let { data: settings, error: settingsError } = await readSettings()
+    if (settingsError) {
+      // A short database hiccup (seen right after a restart): wait a moment and try once more.
+      console.error('[public-booking] settings read failed, retrying', settingsError)
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      ;({ data: settings, error: settingsError } = await readSettings())
+    }
     if (settingsError || !settings) return res.status(503).json({ error: 'Booking settings are unavailable' })
     const availability = settings.availability
     const studio = publicStudio(settings.branding, ownerId)

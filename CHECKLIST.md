@@ -10,6 +10,7 @@ every round of changes, and keep the "Open / follow-ups" list current.
 - [x] Public pages show "Home studio in Linden, NJ" instead of the street address.
 - [x] Phone number is required to book.
 - [x] Availability settings: a note shown under the booking calendar (Sundays by appointment only).
+- [x] The booking page retries once if the database hiccups, and logs the reason (v2.12.1).
 - [ ] Say what is included in the three Milestone and three Growing Together packages that share one text.
 
 ---
