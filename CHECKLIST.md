@@ -5,6 +5,12 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-28 — Session cards (v2.10.1)
+
+- [x] The photo fills the whole width of the card, and Copy link, Edit and Delete sit on one line.
+
+---
+
 ## 2026-12-28 — Session photos and color (v2.10.0)
 
 - [x] Session Types: drag a dot on the photo to choose what stays in view. A preview shows the crop,

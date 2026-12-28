@@ -140,6 +140,10 @@
 .cardActions .softButton {
   padding: 10px 14px;
 }
+/* View Page on its own line; Copy link, Edit and Delete share the next one */
+.typeCard .cardActions > :first-child {
+  flex: 1 0 100%;
+}
 .related {
   margin: 24px 0;
 }
@@ -629,6 +633,8 @@
 .typeCover {
   display: block;
   width: calc(100% + 44px);
+  max-width: none; /* the site-wide image limit would stop it short of the card's edge */
+  flex: none;
   margin: -22px -22px 16px;
   aspect-ratio: 3/2;
   object-fit: cover;
