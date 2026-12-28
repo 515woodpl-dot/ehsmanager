@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { T } from '../lib/tokens'
 import { uid } from '../lib/format'
-import { availabilitySettings, durationLabel, money, publicBookingBase, safeImageUrl, slugify } from '../lib/booking'
+import {
+  availabilitySettings,
+  durationLabel,
+  money,
+  photoPosition,
+  publicBookingBase,
+  safeImageUrl,
+  slugify,
+} from '../lib/booking'
 import { DEMO_SESSION_CATALOG } from '../lib/data'
 import { Modal, askConfirm } from './UI'
 import { LocationField, DEFAULT_STUDIO_ADDRESS } from './LocationField'
@@ -132,7 +140,7 @@ export function SessionTypes({ data, setData, toast, setView }) {
         {types.map((item) => (
           <article className={s.typeCard} key={item.id}>
             {safeImageUrl(item.imageUrl) ? (
-              <img className={s.typeCover} src={item.imageUrl} alt="" />
+              <img className={s.typeCover} src={item.imageUrl} alt="" style={photoPosition(item.imageUrl)} />
             ) : (
               <button type="button" className={s.typeCoverEmpty} onClick={() => setEditing({ ...item })}>
                 + Add a photo

@@ -5,6 +5,15 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-28 — Session photos and color (v2.10.0)
+
+- [x] Session Types: drag a dot on the photo to choose what stays in view. A preview shows the crop,
+      and the session cards and booking pages use it.
+- [x] Booking page photos were stretched past their frame, which cut them wrongly. Fixed.
+- [x] Category color is a real color square again, not a thin line.
+
+---
+
 ## 2026-12-27 — Expenses: what we made and spent (v2.9.0)
 
 - [x] Dashboard **Money** card: made, spent and kept for this month, last month or this year.

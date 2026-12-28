@@ -3,7 +3,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { DEFAULT_STUDIO, SessionMeta } from './index'
-import { money, safeImageUrl, todayInZone } from '../../lib/booking'
+import { money, photoPosition, safeImageUrl, todayInZone } from '../../lib/booking'
 import { PinIcon } from '../../components/BookingIcons'
 import s from '../../styles/Booking.module.css'
 import { themeVars } from './index'
@@ -243,7 +243,9 @@ export default function BookingDetail() {
           <div className={s.detail}>
             <div className={s.detailCopy}>
               <div className={s.detailArt} style={{ '--tone': sessionType.color || '#e8d7cf' }}>
-                {safeImageUrl(sessionType.imageUrl) && <img src={safeImageUrl(sessionType.imageUrl)} alt="" />}
+                {safeImageUrl(sessionType.imageUrl) && (
+                  <img src={safeImageUrl(sessionType.imageUrl)} alt="" style={photoPosition(sessionType.imageUrl)} />
+                )}
               </div>
               <h1>{sessionType.name}</h1>
               <SessionMeta item={sessionType} />

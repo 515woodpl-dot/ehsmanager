@@ -90,6 +90,7 @@
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.11);
 }
 .cardArt {
+  position: relative;
   aspect-ratio: 3 / 2;
   background: linear-gradient(135deg, var(--tone, #e8d7cf), #f6efe9);
   display: grid;
@@ -97,6 +98,8 @@
   overflow: hidden;
 }
 .cardArt img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -206,11 +209,14 @@
   align-items: start;
 }
 .detailArt {
+  position: relative;
   aspect-ratio: 3 / 2;
   background: linear-gradient(135deg, var(--tone, #e8d7cf), #f6efe9);
   overflow: hidden;
 }
 .detailArt img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;

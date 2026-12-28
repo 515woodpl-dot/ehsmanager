@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
-import { durationLabel, money, publicBookingBase, safeImageUrl } from '../../lib/booking'
+import { durationLabel, money, photoPosition, publicBookingBase, safeImageUrl } from '../../lib/booking'
 import { ClockIcon, FacebookIcon, InstagramIcon, MailIcon, PriceIcon } from '../../components/BookingIcons'
 import s from '../../styles/Booking.module.css'
 import { googleFontHref } from '../../lib/theme'
@@ -131,7 +131,12 @@ export default function BookingLanding() {
                 <Link key={item.id} href={`${base}/${item.slug}`} className={s.card}>
                   <div className={s.cardArt} style={{ '--tone': item.color || '#e8d7cf' }}>
                     {safeImageUrl(item.imageUrl) ? (
-                      <img src={safeImageUrl(item.imageUrl)} alt="" loading="lazy" />
+                      <img
+                        src={safeImageUrl(item.imageUrl)}
+                        alt=""
+                        loading="lazy"
+                        style={photoPosition(item.imageUrl)}
+                      />
                     ) : (
                       <span>{item.category}</span>
                     )}
