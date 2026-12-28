@@ -1,9 +1,9 @@
+import { DEFAULT_STUDIO_ADDRESS } from '../lib/booking'
 import { useEffect, useState } from 'react'
 import { T, C } from '../lib/tokens'
 import { pibase } from '../lib/pibase'
 
 // Studio address: Settings → Business → Address, falling back to the studio's known address.
-export const DEFAULT_STUDIO_ADDRESS = '515 Wood Pl, Linden NJ 07036'
 let cached = null
 let loading = null
 

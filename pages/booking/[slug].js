@@ -271,6 +271,7 @@ export default function BookingDetail() {
                 openWeekdays={bookingWindow.openWeekdays}
                 blockedDates={bookingWindow.blockedDates}
               />
+              {bookingWindow.note && <p className={s.hint}>{bookingWindow.note}</p>}
               {date && (
                 <>
                   <div className={s.step}>2 · Choose a time · {displayDate(date)}</div>
@@ -331,6 +332,7 @@ export default function BookingDetail() {
                     value={person.phone}
                     maxLength={40}
                     onChange={(e) => setPerson({ ...person, phone: e.target.value })}
+                    required
                   />
                 </div>
               </div>

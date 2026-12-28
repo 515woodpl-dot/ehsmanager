@@ -5,9 +5,9 @@ import { clientIp, overLimit } from '../../lib/rateLimit'
 import { createServiceClient } from '../../lib/pibase'
 import { notifyStudio } from '../../lib/push'
 import { emailWrap, escapeHtml, sendStudioEmail } from '../../lib/email'
-import { availableSlots, discountAmount, safeImageUrl, validDate } from '../../lib/booking'
+import { availableSlots, discountAmount, publicLocation, safeImageUrl, validDate } from '../../lib/booking'
 
-const publicType = (row) => ({
+const publicType = (row, studioAddress) => ({
   id: row.id,
   name: row.name,
   slug: row.slug,
@@ -16,7 +16,7 @@ const publicType = (row) => ({
   imageUrl: safeImageUrl(row.image_url),
   durationMinutes: row.duration_minutes,
   price: Number(row.price),
-  location: row.location || '',
+  location: publicLocation(row.location, studioAddress),
   color: row.color || '#17bda5',
   sortOrder: row.sort_order || 0,
 })
@@ -139,7 +139,7 @@ export default async function handler(req, res) {
         .order('sort_order', { ascending: true })
       const { data: rows, error } = slug ? await query.eq('slug', slug) : await query
       if (error) throw error
-      const sessionTypes = (rows || []).map(publicType)
+      const sessionTypes = (rows || []).map((row) => publicType(row, settings.branding?.address))
       // Enough for the calendar to grey out closed days; exact times come per date.
       const openWeekdays = [0, 1, 2, 3, 4, 5, 6].filter((day) => (availability?.weekdays?.[day] || []).length > 0)
       const blockedDates = (availability?.blockedDates || [])
@@ -150,6 +150,7 @@ export default async function handler(req, res) {
         horizonDays: availability?.horizonDays ?? 90,
         openWeekdays,
         blockedDates,
+        note: availability?.note || '',
       }
       if (!slug)
         return res
@@ -194,8 +195,15 @@ export default async function handler(req, res) {
       safeEmail = clean(email, 254).toLowerCase(),
       safePhone = clean(phone, 40)
     const safeCode = clean(code, 40).toUpperCase()
-    if (!safeSlug || !validDate(safeDate) || !safeTime || !safeName || !/^\S+@\S+\.\S+$/.test(safeEmail))
-      return res.status(400).json({ error: 'Complete the session, date, time, name and email fields' })
+    if (
+      !safeSlug ||
+      !validDate(safeDate) ||
+      !safeTime ||
+      !safeName ||
+      !/^\S+@\S+\.\S+$/.test(safeEmail) ||
+      safePhone.replace(/\D/g, '').length < 7
+    )
+      return res.status(400).json({ error: 'Complete the session, date, time, name, email and phone fields' })
     const { data: row, error: typeError } = await db
       .from('session_catalog')
       .select('*')
@@ -204,7 +212,7 @@ export default async function handler(req, res) {
       .eq('public', true)
       .single()
     if (typeError || !row) return res.status(404).json({ error: 'Session type not found' })
-    const type = publicType(row)
+    const type = publicType(row, settings.branding?.address)
     const { data: bookings, error: bookingsError } = await db
       .from('bookings')
       .select('date,time,duration_minutes,status')

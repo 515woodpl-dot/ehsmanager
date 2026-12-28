@@ -5,6 +5,15 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-28 — Booking page privacy and rules (v2.12.0)
+
+- [x] Public pages show "Home studio in Linden, NJ" instead of the street address.
+- [x] Phone number is required to book.
+- [x] Availability settings: a note shown under the booking calendar (Sundays by appointment only).
+- [ ] Say what is included in the three Milestone and three Growing Together packages that share one text.
+
+---
+
 ## 2026-12-28 — Booking request emails (v2.11.1)
 
 - [x] A new booking request emails the studio. Before, it only sent a phone alert, so it was easy to miss.

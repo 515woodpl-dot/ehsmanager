@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { T } from '../lib/tokens'
 import { uid } from '../lib/format'
 import {
+  DEFAULT_STUDIO_ADDRESS,
   addInCategory,
   availabilitySettings,
   durationLabel,
@@ -15,7 +16,7 @@ import {
 } from '../lib/booking'
 import { DEMO_SESSION_CATALOG } from '../lib/data'
 import { Modal, askConfirm } from './UI'
-import { LocationField, DEFAULT_STUDIO_ADDRESS } from './LocationField'
+import { LocationField } from './LocationField'
 import { PhotoField } from './PhotoField'
 import { field, input } from './BookingFields'
 import s from '../styles/BookingAdmin.module.css'
@@ -362,6 +363,13 @@ export function SessionTypes({ data, setData, toast, setView }) {
               ),
             )}
           </div>
+          {field(
+            'Note under the booking calendar',
+            input(draftAvailability.note, (note) => setDraftAvailability((v) => ({ ...v, note })), {
+              maxLength: 200,
+              placeholder: 'Sunday sessions are by appointment only.',
+            }),
+          )}
           <h3>Weekly hours</h3>
           {days.map((day, index) => {
             const range = draftAvailability.weekdays[index]?.[0]
