@@ -116,6 +116,26 @@
 .typeName strong {
   font-weight: 600;
 }
+.moveButtons {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.moveButtons button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.moveButtons button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 .typeName img {
   width: 32px;
   height: 32px;

@@ -5,6 +5,13 @@ every round of changes, and keep the "Open / follow-ups" list current.
 
 ---
 
+## 2026-12-28 — Order of session types (v2.11.0)
+
+- [x] Arrows on each session type change the order clients see on the booking page.
+- [x] New and sample packages join their own category instead of going to the end.
+
+---
+
 ## 2026-12-28 — Session cards (v2.10.1)
 
 - [x] The photo fills the whole width of the card, and Copy link, Edit and Delete sit on one line.

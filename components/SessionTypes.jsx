@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { T } from '../lib/tokens'
 import { uid } from '../lib/format'
 import {
+  addInCategory,
   availabilitySettings,
   durationLabel,
+  inOrder,
   money,
+  moveType,
   photoPosition,
   publicBookingBase,
   safeImageUrl,
@@ -36,7 +39,7 @@ export function SessionTypes({ data, setData, toast, setView }) {
   const [availabilityOpen, setAvailabilityOpen] = useState(false)
   const [draftAvailability, setDraftAvailability] = useState(null)
   const base = publicBookingBase()
-  const types = [...(data.sessionCatalog || [])].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+  const types = inOrder(data.sessionCatalog)
   const saveType = () => {
     const name = editing.name.trim(),
       slug = slugify(editing.slug || name)
@@ -58,13 +61,12 @@ export function SessionTypes({ data, setData, toast, setView }) {
       slug,
       durationMinutes: Number(editing.durationMinutes),
       price: Number(editing.price),
-      sortOrder: editing.sortOrder ?? types.length,
     }
     setData((current) => ({
       ...current,
       sessionCatalog: editing.id
         ? current.sessionCatalog.map((item) => (item.id === editing.id ? row : item))
-        : [...current.sessionCatalog, row],
+        : addInCategory(current.sessionCatalog, row),
       sessionTypes: current.sessionTypes.includes(name) ? current.sessionTypes : [...current.sessionTypes, name],
     }))
     setEditing(null)
@@ -75,15 +77,16 @@ export function SessionTypes({ data, setData, toast, setView }) {
     setData((current) => ({ ...current, sessionCatalog: current.sessionCatalog.filter((row) => row.id !== item.id) }))
     toast('Session type deleted')
   }
+  const move = (item, step) =>
+    setData((current) => ({ ...current, sessionCatalog: moveType(current.sessionCatalog, item.id, step) }))
   const importSamples = () => {
     const existing = new Set(types.map((item) => item.slug))
-    const additions = DEMO_SESSION_CATALOG.filter((item) => !existing.has(item.slug)).map((item, index) => ({
+    const additions = DEMO_SESSION_CATALOG.filter((item) => !existing.has(item.slug)).map((item) => ({
       ...item,
       id: uid(),
       public: false,
-      sortOrder: types.length + index,
     }))
-    setData((current) => ({ ...current, sessionCatalog: [...current.sessionCatalog, ...additions] }))
+    setData((current) => ({ ...current, sessionCatalog: additions.reduce(addInCategory, current.sessionCatalog) }))
     toast(`${additions.length} sample packages added as drafts`)
   }
   const openAvailability = () => {
@@ -105,7 +108,10 @@ export function SessionTypes({ data, setData, toast, setView }) {
       <div className={s.heading}>
         <div>
           <h1>Session Types</h1>
-          <p>Manage the packages shown on your public booking page. Drafts stay private until published.</p>
+          <p>
+            Manage the packages shown on your public booking page. Drafts stay private until published. Clients see them
+            in this order; use the arrows to change it.
+          </p>
         </div>
         <div className={s.actions}>
           <button className={s.softButton} onClick={openAvailability}>
@@ -137,7 +143,7 @@ export function SessionTypes({ data, setData, toast, setView }) {
         </div>
       )}
       <div className={s.typeGrid}>
-        {types.map((item) => (
+        {types.map((item, index) => (
           <article className={s.typeCard} key={item.id}>
             {safeImageUrl(item.imageUrl) ? (
               <img className={s.typeCover} src={item.imageUrl} alt="" style={photoPosition(item.imageUrl)} />
@@ -149,6 +155,24 @@ export function SessionTypes({ data, setData, toast, setView }) {
             <div className={s.typeName}>
               <span className={s.dot} style={{ background: item.color }} />
               <strong>{item.name}</strong>
+              <div className={s.moveButtons}>
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => move(item, -1)}
+                  aria-label={`Move ${item.name} earlier`}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  disabled={index === types.length - 1}
+                  onClick={() => move(item, 1)}
+                  aria-label={`Move ${item.name} later`}
+                >
+                  →
+                </button>
+              </div>
             </div>
             <div className={s.meta}>
               {item.public ? 'Public' : 'Draft'} &nbsp;|&nbsp; {durationLabel(item.durationMinutes)} &nbsp;|&nbsp;{' '}
